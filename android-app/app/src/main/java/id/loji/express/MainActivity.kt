@@ -30,7 +30,7 @@ class MainActivity : Activity() {
     private var geoOrigin: String? = null
 
     private val isAdminApp: Boolean
-        get() = BuildConfig.FLAVOR == "admin"
+        get() = packageName.endsWith(".admin")
 
     private val startUrl: String
         get() = if (isAdminApp) SITE + "admin.html" else SITE
