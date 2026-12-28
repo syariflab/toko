@@ -15,6 +15,7 @@
 
     <!-- HEADER KERANJANG -->
     <div class="app-header-back">
+        <button class="btn-back order-back-button" type="button" onclick="window.location.href=\'index.html\'" aria-label="Kembali ke beranda"><span class="material-icons-round">arrow_back</span></button>
         <h1>Keranjang Belanja</h1>
     </div>
 
@@ -72,6 +73,16 @@
                 <button class="wa-btn-secondary" type="button" onclick="tutupPopupPesan()">Periksa lagi</button>
                 <button class="wa-btn-primary" type="button" onclick="lanjutKeWhatsApp()"><span class="material-icons-round">send</span> Lanjut ke WhatsApp</button>
             </div>
+        </section>
+    </div>
+
+    <!-- POPUP KERANJANG KOSONG -->
+    <div class="empty-cart-overlay" id="empty-cart-overlay" aria-hidden="true">
+        <section class="empty-cart-modal" role="dialog" aria-modal="true" aria-labelledby="empty-cart-title">
+            <div class="empty-cart-icon"><span class="material-icons-round">shopping_cart</span></div>
+            <h2 id="empty-cart-title">Keranjang masih kosong</h2>
+            <p>Belum ada produk di keranjang. Kunjungi beranda untuk memilih produk.</p>
+            <button type="button" onclick="window.location.href=\'index.html\'">Mulai Belanja</button>
         </section>
     </div>
 
