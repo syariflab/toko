@@ -15,7 +15,21 @@ android {
         versionName = "1.0.0"
     }
 
-    // Java and Kotlin must target the same JVM version.
+    flavorDimensions += "audience"
+
+    productFlavors {
+        create("customer") {
+            dimension = "audience"
+            applicationIdSuffix = ".customer"
+            resValue("string", "app_name", "Loji Express")
+        }
+        create("admin") {
+            dimension = "audience"
+            applicationIdSuffix = ".admin"
+            resValue("string", "app_name", "Loji Express Admin")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
