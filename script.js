@@ -295,9 +295,21 @@ function perbaruiBadgeKeranjang() {
     badge.setAttribute('aria-label', jumlah ? `${jumlah} barang di keranjang` : 'Keranjang kosong');
 }
 
+function setDockActive(menu) {
+    const dock = document.querySelector('.marketplace-dock-nav');
+    if (!dock) return;
+    dock.querySelectorAll('.dock-link').forEach(link => {
+        const aktif = link.dataset.dockMenu === menu;
+        link.classList.toggle('active', aktif);
+        if (aktif) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
+}
+
 function scrollKeKategori() {
     const kategori = document.getElementById('kategori-container');
     if (!kategori) return;
+    setDockActive('kategori');
     kategori.scrollIntoView({ behavior: 'smooth', block: 'center' });
     kategori.querySelector('.category-tab')?.focus({ preventScroll: true });
 }
@@ -734,6 +746,7 @@ function lanjutKeWhatsApp() {
 function bukaPusatBantuan() {
     const overlay = document.getElementById('help-center-overlay');
     if (!overlay) return;
+    setDockActive('lainnya');
     kembaliKePilihanBantuan();
     overlay.classList.add('is-open');
     overlay.setAttribute('aria-hidden', 'false');
@@ -745,6 +758,7 @@ function bukaPusatBantuan() {
 function tutupPusatBantuan() {
     const overlay = document.getElementById('help-center-overlay');
     if (!overlay) return;
+    setDockActive('beranda');
     overlay.classList.remove('is-open');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('help-modal-open');
