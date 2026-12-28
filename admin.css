@@ -210,3 +210,20 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   #app-view .nav-item span{display:block;font-size:10px;line-height:1.2}
   #app-view .nav-item svg{width:22px;height:22px;flex-basis:22px}
 }
+
+
+/* Keep the account status and logout action on one horizontal row. */
+.topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.topbar-logout{position:static!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:9px 13px!important;border:1px solid #e8edf2!important;border-radius:30px!important;background:#fff!important;color:#667085!important;font-size:11px!important;font-weight:700;box-shadow:0 2px 9px rgba(16,24,40,.05)!important;white-space:nowrap}
+.topbar-logout .material-icons-round{font-size:16px}
+@media(max-width:700px){
+  #app-view .topbar{align-items:center}
+  #app-view .topbar-actions{display:flex;flex:0 0 auto;align-items:center;gap:6px;max-width:100%}
+  #app-view .topbar-actions .admin-chip{max-width:none;min-width:0;padding:7px 9px;font-size:9px}
+  #app-view .topbar-actions .topbar-logout{position:static!important;top:auto;right:auto;padding:7px 9px!important;font-size:10px!important}
+  #app-view .topbar-actions .topbar-logout .material-icons-round{font-size:14px}
+}
+@media(max-width:390px){
+  #app-view .topbar{flex-wrap:wrap}
+  #app-view .topbar-actions{margin-left:auto}
+}
