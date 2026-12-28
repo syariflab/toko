@@ -43,8 +43,8 @@ jobs:
             exit 1
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --licenses < <(printf "y\ny\ny\ny\ny\n")
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" </dev/null
 
       - name: Build debug APK
         working-directory: android-app
