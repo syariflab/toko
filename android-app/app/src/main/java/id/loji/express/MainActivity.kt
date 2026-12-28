@@ -23,11 +23,10 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var geoCallback: GeolocationPermissions.Callback? = null
@@ -178,7 +177,7 @@ class MainActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == LOCATION_REQUEST) {
             val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
-            geoCallback?.invoke(geoOrigin, granted, false)
+            geoCallback?.invoke(geoOrigin ?: SITE, granted, false)
             geoCallback = null
             geoOrigin = null
             if (!granted) Toast.makeText(this, "Izin lokasi diperlukan untuk menghitung ongkir otomatis.", Toast.LENGTH_LONG).show()
