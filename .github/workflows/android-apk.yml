@@ -33,7 +33,7 @@ jobs:
       - name: Configure Android SDK
         shell: bash
         run: |
-          set -euxo pipefail
+          set -eux
           echo "ANDROID_HOME=$ANDROID_HOME"
           test -d "$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
