@@ -416,6 +416,13 @@ function tampilkanNotifikasiKeranjang(produk, sudahAda) {
     timerNotifikasiKeranjang = setTimeout(() => toast.classList.remove('is-visible'), 4200);
 }
 
+function tampilkanPopupKeranjangKosong() {
+    const popup = document.getElementById('empty-cart-overlay');
+    if (!popup) return;
+    popup.classList.add('is-open');
+    popup.setAttribute('aria-hidden', 'false');
+}
+
 function renderKeranjang() {
     let keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
     const wadah = document.getElementById('daftar-keranjang');
@@ -424,6 +431,7 @@ function renderKeranjang() {
     wadah.innerHTML = "";
     if (keranjang.length === 0) {
         wadah.innerHTML = '<p style="text-align:center; color:var(--text-gray); padding:20px;">Keranjang belanja Anda masih kosong.</p>';
+        tampilkanPopupKeranjangKosong();
         hitungUlangTotal();
         return;
     }
