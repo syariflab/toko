@@ -3760,3 +3760,39 @@ body.cart-page .app-header-back h1 {
   outline: 2px solid #ee4d2d;
   outline-offset: 2px;
 }
+
+
+/* ORDER PAGE — navigasi kembali dan popup keranjang kosong */
+body.cart-page .app-header-back { position: relative; }
+body.cart-page .order-back-button {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; min-width: 36px; padding: 0;
+  border: 1px solid #EEE7E0; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #FAF7F3; color: #5D5046; cursor: pointer;
+}
+body.cart-page .order-back-button:active { transform: translateY(-50%) scale(.95); }
+.empty-cart-overlay {
+  position: fixed; inset: 0; z-index: 5000; display: none;
+  align-items: center; justify-content: center; padding: 22px;
+  background: rgba(30, 25, 21, .48);
+}
+.empty-cart-overlay.is-open { display: flex; }
+.empty-cart-modal {
+  width: min(100%, 350px); box-sizing: border-box; padding: 25px 21px;
+  border: 1px solid #EEE7E0; border-radius: 20px; background: #FFF;
+  text-align: center; box-shadow: 0 18px 50px rgba(30,25,21,.18);
+}
+.empty-cart-icon {
+  width: 58px; height: 58px; margin: 0 auto 15px; border-radius: 18px;
+  display: grid; place-items: center; background: #FFF1E8; color: #F45B20;
+}
+.empty-cart-icon .material-icons-round { font-size: 29px; }
+.empty-cart-modal h2 { margin: 0 0 8px; color: #342E2A; font-size: 18px; font-weight: 750; }
+.empty-cart-modal p { margin: 0 0 19px; color: #82766D; font-size: 13px; line-height: 1.55; }
+.empty-cart-modal button {
+  width: 100%; min-height: 45px; padding: 11px 15px; border: 0;
+  border-radius: 11px; background: #F45B20; color: #FFF;
+  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.empty-cart-modal button:active { background: #E94F18; transform: scale(.99); }
