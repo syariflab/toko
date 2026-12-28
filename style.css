@@ -3796,3 +3796,35 @@ body.cart-page .order-back-button:active { transform: translateY(-50%) scale(.95
   font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .empty-cart-modal button:active { background: #E94F18; transform: scale(.99); }
+
+
+/* FIX: tombol navigasi keranjang menggunakan tautan langsung */
+body.cart-page a.order-back-button {
+  text-decoration: none;
+  z-index: 2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.empty-cart-modal .empty-cart-home-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 11px;
+  background: #F45B20;
+  color: #FFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.empty-cart-modal .empty-cart-home-link:active {
+  background: #E94F18;
+  transform: scale(.99);
+}
