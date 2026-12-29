@@ -635,10 +635,10 @@ async function kirimKeWhatsApp() {
             if(!item.store_product_id)continue;
             const product=fresh.products.find(p=>String(p.id)===String(item.id));
             const offer=product?.penawaran?.find(o=>String(o.id)===String(item.store_product_id));
-            if(!offer||!offer.aktif)throw new Error(\`Penawaran \${item.nama} sudah tidak tersedia. Hapus barang tersebut dari keranjang.\`);
+            if(!offer||!offer.aktif)throw new Error(`Penawaran ${item.nama} sudah tidak tersedia. Hapus barang tersebut dari keranjang.`);
             const status=cekStatusOperasionalToko(offer.store);
             if(!status.buka){tampilkanPopupTokoTutup(offer.store,status);return;}
-            if(Number(offer.stok)<Number(item.jumlah))throw new Error(\`Stok \${item.nama} berubah. Stok tersedia sekarang \${offer.stok}. Perbarui jumlah di keranjang.\`);
+            if(Number(offer.stok)<Number(item.jumlah))throw new Error(`Stok ${item.nama} berubah. Stok tersedia sekarang ${offer.stok}. Perbarui jumlah di keranjang.`);
             if(Number(offer.harga)!==Number(item.harga)){item.harga=Number(offer.harga);changed=true;}
             item.store=offer.store;item.stok=Number(offer.stok);item.store_latitude=offer.store.latitude;item.store_longitude=offer.store.longitude;
         }
