@@ -35,6 +35,44 @@ let lokasiPelangganSaatIni = null;
 
 let semuaProdukGlobal = [];
 
+function waktuLokalToko(date, timezone='Asia/Jakarta') {
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:timezone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
+    const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+    const days={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+    return {hari:days[v.weekday],fecha:\`\${v.year}-\${v.month}-\${v.day}\`,menit:Number(v.hour)*60+Number(v.minute)};
+}
+function cekStatusOperasionalToko(store, now=new Date()) {
+    if(!store||store.aktif===false) return {buka:false,label:'Toko tidak tersedia',alasan:'Toko sedang tidak aktif.'};
+    if(store.buka_sementara) return {buka:false,label:'Tutup sementara',alasan:store.alasan_tutup||'Toko sedang tutup sementara.'};
+    if(!store.jadwal_aktif) return {buka:true,label:'Buka',alasan:''};
+    const tz=store.timezone||'Asia/Jakarta',local=waktuLokalToko(now,tz);
+    const closures=store.store_closures||[];
+    const activeClosure=closures.find(x=>x.tanggal===local.fecha);
+    if(activeClosure){
+        if(activeClosure.tutup_sehari) return {buka:false,label:'Toko tutup hari ini',alasan:activeClosure.alasan||'Toko libur hari ini.'};
+        const start=Number(String(activeClosure.jam_mulai).slice(0,2))*60+Number(String(activeClosure.jam_mulai).slice(3,5));
+        const end=Number(String(activeClosure.jam_selesai).slice(0,2))*60+Number(String(activeClosure.jam_selesai).slice(3,5));
+        const inside=start<end?(local.menit>=start&&local.menit<end):(local.menit>=start||local.menit<end);
+        if(inside)return {buka:false,label:'Tutup sementara',alasan:activeClosure.alasan||'Toko sedang tutup sementara.'};
+    }
+    const hours=store.store_operating_hours||[];
+    const today=hours.find(x=>Number(x.hari)===local.hari);
+    const previous=hours.find(x=>Number(x.hari)===(local.hari+6)%7);
+    const inHours=(row,minute)=>{if(!row||row.tutup||!row.jam_buka||!row.jam_tutup)return false;const s=Number(row.jam_buka.slice(0,2))*60+Number(row.jam_buka.slice(3,5));const e=Number(row.jam_tutup.slice(0,2))*60+Number(row.jam_tutup.slice(3,5));return s<e?(minute>=s&&minute<e):(minute>=s||minute<e);};
+    if(inHours(today,local.menit)||(previous&&!previous.tutup&&previous.jam_buka>previous.jam_tutup&&inHours(previous,local.menit))) return {buka:true,label:'Buka',alasan:''};
+    const reason=today?.tutup?'Toko libur hari ini.':today?.jam_buka?'Toko belum buka atau sudah melewati jam operasional.':'Jadwal operasional toko belum diatur.';
+    return {buka:false,label:today?.tutup?'Libur':'Toko tutup',alasan:reason};
+}
+function tampilkanPopupTokoTutup(store,status) {
+    let popup=document.getElementById('store-closed-popup');
+    if(!popup){popup=document.createElement('div');popup.id='store-closed-popup';popup.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:20px;';document.body.appendChild(popup);}
+    const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const name=esc(store?.nama_toko||'Toko'),reason=esc(status?.alasan||'Toko belum dapat menerima pesanan.');
+    popup.innerHTML=\`<section role="dialog" aria-modal="true" aria-labelledby="store-closed-title" style="width:min(100%,360px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0003;text-align:center;"><div style="width:52px;height:52px;border-radius:16px;background:#fff1e8;color:#e85b24;display:grid;place-items:center;margin:0 auto 12px;"><span class="material-icons-round" style="font-size:28px;">store</span></div><h2 id="store-closed-title" style="font-size:18px;margin:0 0 7px;">Toko sedang tutup</h2><p style="font-size:13px;color:#667085;margin:0 0 5px;">\${name}</p><p style="font-size:13px;line-height:1.55;color:#667085;margin:0 0 18px;">\${reason}</p><button type="button" id="store-closed-ok" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f4511e;color:#fff;font-weight:700;">Mengerti</button></section>\`;
+    popup.querySelector('#store-closed-ok').addEventListener('click',()=>popup.remove());
+}
+
+
 async function ambilDataProduk() {
     try {
         const data = await ambilDataProdukTersimpan();
@@ -90,43 +128,39 @@ function tampilkanProduk(daftarProduk) {
     const gridProduk = document.getElementById('konten-produk');
     if (!gridProduk) return;
     const jumlahProduk = document.getElementById('jumlah-produk');
-    if (jumlahProduk) jumlahProduk.textContent = `${(daftarProduk || []).length} produk`;
-    gridProduk.innerHTML = ""; 
-
+    if (jumlahProduk) jumlahProduk.textContent = \`\${(daftarProduk || []).length} produk\`;
+    gridProduk.innerHTML = "";
     if (!daftarProduk || daftarProduk.length === 0) {
-        gridProduk.innerHTML = `<p style="text-align: center; grid-column: span 2; color: var(--text-gray); padding: 20px;">Produk tidak ditemukan.</p>`;
+        gridProduk.innerHTML = '<p style="text-align:center;grid-column:span 2;color:var(--text-gray);padding:20px;">Produk tidak ditemukan.</p>';
         return;
     }
-
     daftarProduk.forEach(produk => {
-        const hargaFormat = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(produk.harga || 0);
-        const fotoProduk = produk.foto_1_url || produk.foto || 'https://via.placeholder.com/150';
-        const stokVal = Number(produk.stok) || 0;
-        const isHabis = stokVal <= 0 || produk.aktif === false || produk.aktif === "FALSE" || produk.aktif === "False";
-        
-        const teksStok = isHabis ? "Habis" : `Stok: ${stokVal}`;
-        const kelasStok = isHabis ? "stok-habis" : "stok-ready";
-        const kelasBlur = isHabis ? "habis-blur" : "";
-        const kelasTombol = isHabis ? "btn-round-add disabled-btn" : "btn-round-add";
-        const ikonTombol = isHabis ? "block" : "add";
-
-        gridProduk.innerHTML += `
-            <div class="premium-card ${kelasBlur}">
-                <div class="img-container" onclick="bukaDetailProduk('${produk.id}')" style="cursor: pointer;">
-                    <span class="tag-stok ${kelasStok}">${teksStok}</span>
-                    <img src="${fotoProduk}" class="premium-img" alt="${produk.nama || 'Produk'}">
-                </div>
-                <div class="info-container">
-                    <h3 class="item-name" onclick="bukaDetailProduk('${produk.id}')" style="cursor: pointer;">${produk.nama || 'Tanpa Nama'}</h3>
-                    <div class="price-action-row">
-                        <p class="item-price">${hargaFormat}</p>
-                        <button class="${kelasTombol}" ${isHabis ? 'disabled' : ''} onclick='tambahKeKeranjang(${JSON.stringify({...produk, foto: fotoProduk})})'>
-                            <span class="material-icons-round" style="font-size: 20px;">${ikonTombol}</span>
-                        </button>
-                    </div>
-                </div>
+        const offers=(produk.penawaran||[]).filter(o=>o.aktif!==false);
+        const hargaList=offers.length?offers.map(o=>Number(o.harga)||0):[Number(produk.harga)||0];
+        const hargaTerendah=Math.min(...hargaList);
+        const fotoProduk=produk.foto_1_url||produk.foto||'https://via.placeholder.com/150';
+        const tersedia=offers.filter(o=>Number(o.stok)>0);
+        const buka=tersedia.filter(o=>cekStatusOperasionalToko(o.store).buka);
+        const teksStatus=offers.length?(buka.length?\`\${buka.length} toko buka\`:'Toko sedang tutup'):(Number(produk.stok)>0?'Tersedia':'Belum tersedia');
+        const statusClass=buka.length||(!offers.length&&Number(produk.stok)>0)?'stok-ready':'stok-habis';
+        const hargaFormat=rupiah(hargaTerendah);
+        gridProduk.innerHTML+=\`
+          <div class="premium-card">
+            <div class="img-container" onclick="bukaDetailProduk('\${produk.id}')" style="cursor:pointer;">
+              <span class="tag-stok \${statusClass}">\${teksStatus}</span>
+              <img src="\${fotoProduk}" class="premium-img" alt="\${produk.nama||'Produk'}" loading="lazy">
             </div>
-        `;
+            <div class="info-container">
+              <h3 class="item-name" onclick="bukaDetailProduk('\${produk.id}')" style="cursor:pointer;">\${produk.nama||'Tanpa Nama'}</h3>
+              <div class="price-action-row">
+                <p class="item-price">Mulai \${hargaFormat}</p>
+                <button class="btn-round-add" type="button" aria-label="Pilih toko untuk \${produk.nama||'produk'}" onclick="bukaDetailProduk('\${produk.id}')">
+                  <span class="material-icons-round" style="font-size:20px;">storefront</span>
+                </button>
+              </div>
+              <small class="market-offer-count">\${offers.length?offers.length+' toko menawarkan':'Lihat detail produk'}</small>
+            </div>
+          </div>\`;
     });
 }
 
@@ -344,35 +378,25 @@ function handleSearch(keyword) {
 }
 
 function tambahKeKeranjang(produk) {
-    const stokVal = Number(produk.stok) || 0;
-    if (stokVal <= 0) {
-        alert(`⚠️ Maaf, stok untuk "${produk.nama}" sudah habis.`);
-        return;
+    const stokVal=Number(produk.stok)||0;
+    if(stokVal<=0){alert(\`Stok untuk "\${produk.nama}" sedang habis.\`);return;}
+    if(produk.store){
+        const status=cekStatusOperasionalToko(produk.store);
+        if(!status.buka){tampilkanPopupTokoTutup(produk.store,status);return;}
     }
-
-    let keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
-    const indexExist = keranjang.findIndex(item => item.id === produk.id);
-    const fotoItem = produk.foto || produk.foto_1_url || '';
-    
-    if (indexExist !== -1) {
-        if (keranjang[indexExist].jumlah >= stokVal) {
-            alert(`⚠️ Jumlah pembelian tidak boleh melebihi batas stok tersedia (${stokVal} pcs).`);
-            return;
-        }
-        keranjang[indexExist].jumlah += 1;
-    } else {
-        keranjang.push({
-            id: produk.id,
-            nama: produk.nama,
-            harga: produk.harga,
-            foto: fotoItem,
-            jumlah: 1
-        });
+    let keranjang=JSON.parse(localStorage.getItem('keranjang'))||[];
+    const key=produk.store_product_id||produk.id;
+    const indexExist=keranjang.findIndex(item=>(item.store_product_id||item.id)===key);
+    const fotoItem=produk.foto||produk.foto_1_url||'';
+    if(indexExist!==-1){
+        if(Number(keranjang[indexExist].jumlah)>=stokVal){alert(\`Jumlah pembelian tidak boleh melebihi stok tersedia (\${stokVal} pcs).\`);return;}
+        keranjang[indexExist].jumlah+=1;
+    }else{
+        keranjang.push({id:produk.id,store_product_id:produk.store_product_id||null,store_id:produk.store_id||null,nama_toko:produk.nama_toko||'Toko Loji Express',store:produk.store||null,store_latitude:produk.store_latitude??null,store_longitude:produk.store_longitude??null,nama:produk.nama,harga:Number(produk.harga)||0,stok:stokVal,foto:fotoItem,jumlah:1});
     }
-    
-    localStorage.setItem('keranjang', JSON.stringify(keranjang));
+    localStorage.setItem('keranjang',JSON.stringify(keranjang));
     perbaruiBadgeKeranjang();
-    tampilkanNotifikasiKeranjang(produk, indexExist !== -1);
+    tampilkanNotifikasiKeranjang(produk,indexExist!==-1);
 }
 
 // Toast notifikasi ringkas untuk konfirmasi tambah ke keranjang.
@@ -810,44 +834,45 @@ document.addEventListener('keydown', function(event) {
 
 
 /* PWA Loji Express — katalog Supabase dan cache offline perangkat. */
-const KUNCI_KATALOG_CACHE = 'logiexpress_katalog_cache_v2';
+const KUNCI_KATALOG_CACHE = 'logiexpress_katalog_cache_v3';
 
 async function ambilDataProdukTersimpan() {
     try {
-        const opsiFetch = { method: 'GET', headers: SUPABASE_HEADERS, cache: 'no-store' };
-        const [resProduk, resKategori] = await Promise.all([
-            fetch(`${SUPABASE_URL}/rest/v1/products?select=id,nama,kategori,harga,stok,deskripsi,foto_1_url,foto_2_url,foto_3_url,aktif,urutan&aktif=eq.true&order=urutan.asc,nama.asc`, opsiFetch),
-            fetch(`${SUPABASE_URL}/rest/v1/categories?select=nama,urutan&aktif=eq.true&order=urutan.asc,nama.asc`, opsiFetch)
+        const opsiFetch={method:'GET',headers:SUPABASE_HEADERS,cache:'no-store'};
+        const [resProduk,resKategori,resOffers,resHours,resClosures]=await Promise.all([
+            fetch(\`\${SUPABASE_URL}/rest/v1/products?select=id,nama,kategori,harga,stok,deskripsi,foto_1_url,foto_2_url,foto_3_url,aktif,urutan&aktif=eq.true&order=urutan.asc,nama.asc\`,opsiFetch),
+            fetch(\`\${SUPABASE_URL}/rest/v1/categories?select=nama,urutan&aktif=eq.true&order=urutan.asc,nama.asc\`,opsiFetch),
+            fetch(\`\${SUPABASE_URL}/rest/v1/store_products?select=id,product_id,store_id,harga,stok,aktif,stores(id,nama_toko,alamat,latitude,longitude,whatsapp,aktif,jadwal_aktif,buka_sementara,alasan_tutup,timezone)&aktif=eq.true\`,opsiFetch),
+            fetch(\`\${SUPABASE_URL}/rest/v1/store_operating_hours?select=store_id,hari,jam_buka,jam_tutup,tutup\`,opsiFetch),
+            fetch(\`\${SUPABASE_URL}/rest/v1/store_closures?select=store_id,tanggal,jam_mulai,jam_selesai,alasan,tutup_sehari&tanggal=gte.\${new Date().toISOString().slice(0,10)}\`,opsiFetch)
         ]);
-
-        if (!resProduk.ok) throw new Error(`Gagal mengambil produk dari Supabase (HTTP ${resProduk.status}).`);
-        if (!resKategori.ok) throw new Error(`Gagal mengambil kategori dari Supabase (HTTP ${resKategori.status}).`);
-
-        const [products, categories] = await Promise.all([resProduk.json(), resKategori.json()]);
-        if (!Array.isArray(products) || !Array.isArray(categories)) throw new Error('Format katalog Supabase tidak sesuai.');
-
-        const hasil = { products, categories, savedAt: Date.now() };
-        try { localStorage.setItem(KUNCI_KATALOG_CACHE, JSON.stringify(hasil)); } catch (e) {}
-        tampilkanStatusOffline(false);
-        return { ...hasil, offline: false };
-    } catch (error) {
-        console.error('Supabase katalog:', error);
-        try {
-            const tersimpan = localStorage.getItem(KUNCI_KATALOG_CACHE);
-            if (tersimpan) {
-                const cache = JSON.parse(tersimpan);
-                if (cache && Array.isArray(cache.products)) {
-                    return {
-                        products: cache.products,
-                        categories: Array.isArray(cache.categories) ? cache.categories : [],
-                        offline: true,
-                        savedAt: cache.savedAt
-                    };
-                }
-            }
-        } catch (cacheError) {
-            console.warn('Cache katalog tidak dapat dibaca:', cacheError);
+        for(const [name,response] of [['produk',resProduk],['kategori',resKategori],['penawaran toko',resOffers],['jadwal toko',resHours],['libur toko',resClosures]])if(!response.ok)throw new Error(\`Gagal mengambil \${name} dari Supabase (HTTP \${response.status}).\`);
+        const [products,categories,offers,hours,closures]=await Promise.all([resProduk.json(),resKategori.json(),resOffers.json(),resHours.json(),resClosures.json()]);
+        if(![products,categories,offers,hours,closures].every(Array.isArray))throw new Error('Format data marketplace tidak sesuai.');
+        const offerMap=new Map();
+        for(const offer of offers){
+            const store=offer.stores;
+            if(!store||store.aktif===false)continue;
+            store.store_operating_hours=hours.filter(h=>h.store_id===store.id);
+            store.store_closures=closures.filter(x=>x.store_id===store.id);
+            if(!offerMap.has(offer.product_id))offerMap.set(offer.product_id,[]);
+            offerMap.get(offer.product_id).push({...offer,store});
         }
+        const productsWithOffers=products.map(p=>{
+            const penawaran=offerMap.get(p.id)||[];
+            const lowest=[...penawaran].sort((a,b)=>Number(a.harga)-Number(b.harga))[0];
+            return {...p,penawaran,harga:lowest?Number(lowest.harga):Number(p.harga)||0,stok:lowest?Number(lowest.stok):Number(p.stok)||0};
+        });
+        const hasil={products:productsWithOffers,categories,savedAt:Date.now()};
+        try{localStorage.setItem(KUNCI_KATALOG_CACHE,JSON.stringify(hasil));}catch(e){}
+        tampilkanStatusOffline(false);
+        return {...hasil,offline:false};
+    }catch(error){
+        console.error('Supabase katalog marketplace:',error);
+        try{
+            const tersimpan=localStorage.getItem(KUNCI_KATALOG_CACHE);
+            if(tersimpan){const cache=JSON.parse(tersimpan);if(cache&&Array.isArray(cache.products))return {products:cache.products,categories:Array.isArray(cache.categories)?cache.categories:[],offline:true,savedAt:cache.savedAt};}
+        }catch(cacheError){console.warn('Cache katalog tidak dapat dibaca:',cacheError);}
         throw error;
     }
 }
