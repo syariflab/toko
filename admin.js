@@ -26,7 +26,7 @@ async function showApp(){
 }
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();loginNotice('Memeriksa akun...');const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){loginNotice('Login gagal. Periksa email dan password.');return;}loginNotice('');await showApp();});
 $('logout-btn').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
-$('side-nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!=='page-'+b.dataset.page);$('page-title').textContent=b.textContent.trim();if(b.dataset.page==='products')loadProducts();if(b.dataset.page==='categories')loadCategories();if(b.dataset.page==='orders')loadOrders();});
+$('side-nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!=='page-'+b.dataset.page);$('page-title').textContent=b.textContent.trim();if(b.dataset.page==='products')loadProducts();if(b.dataset.page==='categories')loadCategories();if(b.dataset.page==='orders')loadOrders();if(b.dataset.page==='stores')loadStores();});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));
 async function loadOverview(){
  const queries=await Promise.all([db.from('products').select('id',{count:'exact',head:true}).eq('aktif',true),db.from('categories').select('id',{count:'exact',head:true}).eq('aktif',true),db.from('orders').select('id,status',{count:'exact'}),db.from('orders').select('id',{count:'exact',head:true}).eq('status','menunggu')]);
@@ -55,3 +55,36 @@ $('refresh-orders').addEventListener('click',loadOrders);
 $('orders-body').addEventListener('change',async e=>{const s=e.target.closest('[data-status-order]');if(!s)return;const {error}=await db.from('orders').update({status:s.value,updated_at:new Date().toISOString()}).eq('id',s.dataset.statusOrder);if(error){notice('Status gagal diperbarui: '+error.message,true);await loadOrders();}else{notice('Status pesanan diperbarui.');await loadOverview();}});
 $('orders-body').addEventListener('click',async e=>{const b=e.target.closest('[data-view-order]');if(!b)return;const o=orderCache.find(x=>x.id===b.dataset.viewOrder);if(!o)return;const {data:items,error}=await db.from('order_items').select('*').eq('order_id',o.id);if(error){notice(error.message,true);return;}$('order-detail').innerHTML='<div class="order-info"><div>Nomor pesanan<br><strong>'+safe(o.nomor_pesanan)+'</strong></div><div>Pelanggan<br><strong>'+safe(o.nama_pelanggan)+' · '+safe(o.telepon_pelanggan||'—')+'</strong></div><div>Alamat<br><strong>'+safe(o.alamat_pengiriman)+'</strong></div><div>Total<br><strong>'+rupiah(o.total)+'</strong></div></div><div class="order-items">'+(items||[]).map(i=>'<div><span>'+safe(i.nama_produk)+' × '+i.jumlah+'</span><strong>'+rupiah(i.subtotal)+'</strong></div>').join('')+'</div>';$('order-dialog').showModal();});
 start().catch(e=>{loginNotice('Tidak dapat memulai dashboard: '+e.message);});
+
+// Manajemen toko dan jadwal operasional.
+
+const storeDays=[{id:0,name:'Minggu'},{id:1,name:'Senin'},{id:2,name:'Selasa'},{id:3,name:'Rabu'},{id:4,name:'Kamis'},{id:5,name:'Jumat'},{id:6,name:'Sabtu'}];
+let storeCache=[];
+let storeHoursCache=[];
+function renderStoreHourRows(hours=[]){
+ const byDay=new Map(hours.map(x=>[Number(x.hari),x]));
+ $('store-hours-rows').innerHTML=storeDays.map(d=>{const h=byDay.get(d.id);const closed=h?.tutup??true;return \`<div class="store-hour-row"><strong>\${d.name}</strong><label class="check-label"><input type="checkbox" data-day-closed="\${d.id}" \${closed?'checked':''}> Libur</label><input aria-label="Jam buka \${d.name}" data-day-open="\${d.id}" type="time" value="\${safe(h?.jam_buka||'08:00').slice(0,5)}" \${closed?'disabled':''}><input aria-label="Jam tutup \${d.name}" data-day-close="\${d.id}" type="time" value="\${safe(h?.jam_tutup||'21:00').slice(0,5)}" \${closed?'disabled':''}></div>\`}).join('');
+ $('store-hours-rows').querySelectorAll('[data-day-closed]').forEach(c=>c.addEventListener('change',()=>{const day=c.dataset.dayClosed;$(\`[data-day-open="\${day}"]\`).disabled=c.checked;$(\`[data-day-close="\${day}"]\`).disabled=c.checked;}));
+}
+$('add-store').addEventListener('click',()=>openStore());
+function openStore(store=null){
+ $('store-form').reset();$('store-id').value=store?.id||'';$('store-dialog-title').textContent=store?'Edit toko':'Tambah toko';
+ $('store-name').value=store?.nama_toko||'';$('store-address').value=store?.alamat||'';$('store-lat').value=store?.latitude??'';$('store-lng').value=store?.longitude??'';$('store-whatsapp').value=store?.whatsapp||'';$('store-active').checked=store?.aktif??true;$('store-hours-enabled').checked=store?.jadwal_aktif??true;$('store-closed-now').checked=store?.buka_sementara??false;$('store-closed-reason').value=store?.alasan_tutup||'';
+ renderStoreHourRows(storeHoursCache.filter(h=>h.store_id===store?.id));$('store-dialog').showModal();
+}
+async function loadStores(){
+ const {data,error}=await db.from('stores').select('*').order('nama_toko');if(error){notice('Gagal memuat toko: '+error.message,true);return;}
+ storeCache=data||[];const {data:hours,error:hoursError}=await db.from('store_operating_hours').select('*');if(hoursError){notice('Gagal memuat jadwal toko: '+hoursError.message,true);return;}storeHoursCache=hours||[];
+ $('stores-body').innerHTML=storeCache.map(s=>{const schedule=storeHoursCache.filter(h=>h.store_id===s.id);const open=s.buka_sementara?'Tutup sementara':!s.jadwal_aktif?'Jadwal nonaktif':schedule.length?\`\${schedule.filter(x=>!x.tutup).length} hari buka\`:'Jadwal belum diatur';return \`<tr><td><strong>\${safe(s.nama_toko)}</strong><br><small>\${safe(s.whatsapp||'')}</small></td><td>\${safe(s.alamat||'Lokasi belum diisi')}</td><td>\${safe(open)}</td><td><span class="pill \${s.aktif?'':'off'}">\${s.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-store="\${s.id}" title="Edit toko & jadwal"><span class="material-icons-round">edit</span></button></div></td></tr>\`}).join('')||'<tr><td colspan="5">Belum ada toko.</td></tr>';
+}
+$('stores-body').addEventListener('click',e=>{const b=e.target.closest('[data-edit-store]');if(b)openStore(storeCache.find(s=>s.id===b.dataset.editStore));});
+$('store-form').addEventListener('submit',async e=>{
+ e.preventDefault();const id=$('store-id').value;const nama=$('store-name').value.trim();const slug=(nama.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'toko')+(id?'':'-'+crypto.randomUUID().slice(0,8));
+ const row={nama_toko:nama,slug,alamat:$('store-address').value.trim()||null,latitude:$('store-lat').value===''?null:Number($('store-lat').value),longitude:$('store-lng').value===''?null:Number($('store-lng').value),whatsapp:$('store-whatsapp').value.trim()||null,aktif:$('store-active').checked,jadwal_aktif:$('store-hours-enabled').checked,buka_sementara:$('store-closed-now').checked,alasan_tutup:$('store-closed-reason').value.trim()||null,timezone:'Asia/Jakarta',updated_at:new Date().toISOString()};
+ let saved=id?await db.from('stores').update(row).eq('id',id).select('id').single():await db.from('stores').insert(row).select('id').single();
+ if(saved.error){notice('Gagal menyimpan toko: '+saved.error.message,true);return;}const storeId=saved.data.id;
+ const hours=storeDays.map(d=>{const closed=$(\`[data-day-closed="\${d.id}"]\`).checked;return {store_id:storeId,hari:d.id,tutup:closed,jam_buka:closed?null:$(\`[data-day-open="\${d.id}"]\`).value,jam_tutup:closed?null:$(\`[data-day-close="\${d.id}"]\`).value};});
+ if(hours.some(h=>!h.tutup&&(!h.jam_buka||!h.jam_tutup||h.jam_buka===h.jam_tutup))){notice('Periksa jam buka dan tutup. Jam tidak boleh kosong atau sama.',true);return;}
+ const {error:hourError}=await db.from('store_operating_hours').upsert(hours,{onConflict:'store_id,hari'});if(hourError){notice('Data toko tersimpan, tetapi jadwal gagal disimpan: '+hourError.message,true);return;}
+ $('store-dialog').close();notice('Data toko dan jadwal operasional berhasil disimpan.');await loadStores();
+});
