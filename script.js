@@ -194,113 +194,56 @@ async function ambilDetailProduk() {
 }
 
 function renderDetailHalaman(p) {
-    const container = document.getElementById('detail-container');
-    if (!container) return;
-
-    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[char]));
-    const hargaFormat = new Intl.NumberFormat('id-ID', {
-        style: 'currency', currency: 'IDR', minimumFractionDigits: 0
-    }).format(Number(p.harga) || 0);
-    const stokVal = Math.max(0, Number(p.stok) || 0);
-    const isHabis = stokVal <= 0 || p.aktif === false ||
-        String(p.aktif).toUpperCase() === 'FALSE';
-    const fotoFallback = 'https://via.placeholder.com/800x800?text=Foto+Produk';
-    const listFoto = [p.foto_1_url, p.foto_2_url, p.foto_3_url]
-        .filter(url => typeof url === 'string' && url.trim())
-        .slice(0, 3);
-    if (!listFoto.length) listFoto.push(fotoFallback);
-
-    const nama = escapeHTML(p.nama || 'Tanpa Nama');
-    const kategori = escapeHTML(p.kategori || 'Umum');
-    const deskripsi = escapeHTML(p.deskripsi || 'Informasi produk akan segera diperbarui.');
-    const fotoUtama = escapeHTML(listFoto[0]);
-    const statusText = isHabis ? 'Stok habis' : `Tersedia · ${stokVal} pcs`;
-
-    const thumbnails = listFoto.length > 1 ? `
-        <div class="detail-gallery-thumbs" aria-label="Pilih foto produk">
-            ${listFoto.map((url, index) => `
-                <button class="detail-thumb ${index === 0 ? 'is-active' : ''}" type="button"
-                    data-photo-index="${index}" aria-label="Lihat foto ${index + 1}"
-                    aria-pressed="${index === 0 ? 'true' : 'false'}">
-                    <img src="${escapeHTML(url)}" alt="" loading="lazy">
-                </button>
-            `).join('')}
-        </div>` : '';
-
-    container.innerHTML = `
-        <section class="detail-page-wrap">
-            <div class="detail-gallery">
-                <div class="detail-main-photo">
-                    <img src="${fotoUtama}" id="foto-utama" class="main-img-medium"
-                        alt="${nama}" fetchpriority="high">
-                    <span class="detail-photo-count">${listFoto.length} foto</span>
-                </div>
-                ${thumbnails}
-            </div>
-
-            <section class="detail-content-card">
-                <div class="detail-badge-row">
-                    <span class="detail-kategori-pill">${kategori}</span>
-                    <span class="detail-stock ${isHabis ? 'is-empty' : 'is-ready'}">
-                        <span class="detail-stock-dot"></span>${statusText}
-                    </span>
-                </div>
-
-                <h1 class="detail-nama">${nama}</h1>
-                <p class="detail-price-label">Harga produk</p>
-                <div class="detail-harga-tag">${hargaFormat}</div>
-
-                <div class="detail-info-divider"></div>
-                <div class="detail-deskripsi-box">
-                    <h2>Deskripsi produk</h2>
-                    <p>${deskripsi}</p>
-                </div>
-            </section>
-
-            <p class="detail-assurance">
-                <span class="material-icons-round">verified_user</span>
-                Belanja praktis dan mudah di Loji Express
-            </p>
+    const container=document.getElementById('detail-container');
+    if(!container)return;
+    const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const fotoFallback='https://via.placeholder.com/800x800?text=Foto+Produk';
+    const listFoto=[p.foto_1_url,p.foto_2_url,p.foto_3_url].filter(url=>typeof url==='string'&&url.trim()).slice(0,3);
+    if(!listFoto.length)listFoto.push(fotoFallback);
+    const offers=[...(p.penawaran||[])].sort((a,b)=>(Number(a.harga)||0)-(Number(b.harga)||0));
+    const available=offers.filter(o=>Number(o.stok)>0&&cekStatusOperasionalToko(o.store).buka);
+    const minPrice=offers.length?Math.min(...offers.map(o=>Number(o.harga)||0)):Number(p.harga)||0;
+    const nama=escapeHTML(p.nama||'Tanpa Nama'),kategori=escapeHTML(p.kategori||'Umum');
+    const deskripsi=escapeHTML(p.deskripsi||'Informasi produk akan segera diperbarui.');
+    const thumbnails=listFoto.length>1?\`<div class="detail-gallery-thumbs" aria-label="Pilih foto produk">\${listFoto.map((url,index)=>\`<button class="detail-thumb \${index===0?'is-active':''}" type="button" data-photo-index="\${index}" aria-label="Lihat foto \${index+1}" aria-pressed="\${index===0?'true':'false'}"><img src="\${escapeHTML(url)}" alt="" loading="lazy"></button>\`).join('')}</div>\`:'';
+    const offerCards=offers.map((offer,index)=>{
+        const status=cekStatusOperasionalToko(offer.store);
+        const stock=Number(offer.stok)||0;
+        const state=stock<=0?'Stok habis':status.label;
+        const stateClass=stock<=0?'is-empty':status.buka?'is-ready':'is-empty';
+        return \`<article class="store-offer-card">
+          <div class="store-offer-top"><strong>\${escapeHTML(offer.store.nama_toko)}</strong><span class="detail-stock \${stateClass}">\${escapeHTML(state)}</span></div>
+          <div class="store-offer-bottom"><div><strong class="store-offer-price">\${rupiah(offer.harga)}</strong><small>\${stock>0?'Stok tersedia: '+stock:'Stok habis'}</small></div><button type="button" class="store-offer-button" data-offer-index="\${index}" \${stock<=0?'disabled':''}>\${stock<=0?'Stok habis':'Pilih toko'}</button></div>
+          <small class="store-offer-hours">\${escapeHTML(status.buka?'Toko menerima pesanan saat ini':status.alasan)}</small>
+        </article>\`;
+    }).join('');
+    const statusText=offers.length?(available.length?\`\${available.length} toko sedang buka\`:'Semua toko sedang tutup'):(Number(p.stok)>0?'Produk tersedia':'Stok habis');
+    container.innerHTML=\`
+      <section class="detail-page-wrap">
+        <div class="detail-gallery"><div class="detail-main-photo"><img src="\${escapeHTML(listFoto[0])}" id="foto-utama" class="main-img-medium" alt="\${nama}" fetchpriority="high"><span class="detail-photo-count">\${listFoto.length} foto</span></div>\${thumbnails}</div>
+        <section class="detail-content-card">
+          <div class="detail-badge-row"><span class="detail-kategori-pill">\${kategori}</span><span class="detail-stock \${available.length?'is-ready':'is-empty'}"><span class="detail-stock-dot"></span>\${escapeHTML(statusText)}</span></div>
+          <h1 class="detail-nama">\${nama}</h1>
+          <p class="detail-price-label">Harga mulai dari</p><div class="detail-harga-tag">\${rupiah(minPrice)}</div>
+          <div class="detail-info-divider"></div>
+          <section class="detail-offers" id="detail-offers"><h2>Pilih toko</h2><p class="detail-offers-intro">Harga dan stok dapat berbeda di setiap toko. Produk dari toko yang tutup tidak dapat dipesan.</p>\${offerCards||'<p class="detail-offers-empty">Belum ada toko yang menawarkan produk ini.</p>'}</section>
+          <div class="detail-deskripsi-box"><h2>Deskripsi produk</h2><p>\${deskripsi}</p></div>
         </section>
-    `;
-
-    const mainPhoto = document.getElementById('foto-utama');
-    container.querySelectorAll('[data-photo-index]').forEach(button => {
-        button.addEventListener('click', () => {
-            const index = Number(button.dataset.photoIndex);
-            if (!listFoto[index] || !mainPhoto) return;
-            mainPhoto.src = listFoto[index];
-            container.querySelectorAll('.detail-thumb').forEach(thumb => {
-                const active = thumb === button;
-                thumb.classList.toggle('is-active', active);
-                thumb.setAttribute('aria-pressed', active ? 'true' : 'false');
-            });
-        });
-    });
-
-    const actionBeli = document.getElementById('action-beli-container');
-    if (!actionBeli) return;
-    if (isHabis) {
-        actionBeli.innerHTML = `
-            <div class="detail-action-inner">
-                <button class="btn-add-to-cart-modern" type="button" disabled>STOK HABIS</button>
-            </div>`;
-    } else {
-        const productForCart = {
-            id: p.id, nama: p.nama || 'Tanpa Nama', harga: Number(p.harga) || 0,
-            stok: stokVal, foto: listFoto[0]
-        };
-        actionBeli.innerHTML = `
-            <div class="detail-action-inner">
-                <button class="btn-add-to-cart-modern" id="detail-add-cart" type="button">
-                    <span>Tambah ke Keranjang</span>
-                </button>
-            </div>`;
-        document.getElementById('detail-add-cart')?.addEventListener('click', () => {
-            tambahKeKeranjang(productForCart);
-        });
+        <p class="detail-assurance"><span class="material-icons-round">verified_user</span>Belanja praktis dan mudah di Loji Express</p>
+      </section>\`;
+    const mainPhoto=document.getElementById('foto-utama');
+    container.querySelectorAll('[data-photo-index]').forEach(button=>button.addEventListener('click',()=>{
+        const index=Number(button.dataset.photoIndex);if(!listFoto[index]||!mainPhoto)return;mainPhoto.src=listFoto[index];
+        container.querySelectorAll('.detail-thumb').forEach(thumb=>{const active=thumb===button;thumb.classList.toggle('is-active',active);thumb.setAttribute('aria-pressed',active?'true':'false');});
+    }));
+    container.querySelectorAll('[data-offer-index]').forEach(button=>button.addEventListener('click',()=>{
+        const offer=offers[Number(button.dataset.offerIndex)];if(!offer)return;
+        tambahKeKeranjang({id:p.id,store_product_id:offer.id,store_id:offer.store_id,nama_toko:offer.store.nama_toko,store:offer.store,store_latitude:offer.store.latitude,store_longitude:offer.store.longitude,nama:p.nama||'Tanpa Nama',harga:Number(offer.harga)||0,stok:Number(offer.stok)||0,foto:listFoto[0]});
+    }));
+    const actionBeli=document.getElementById('action-beli-container');
+    if(actionBeli){
+        actionBeli.innerHTML='<div class="detail-action-inner"><button class="btn-add-to-cart-modern" id="detail-scroll-offers" type="button">Pilih toko untuk membeli</button></div>';
+        document.getElementById('detail-scroll-offers')?.addEventListener('click',()=>document.getElementById('detail-offers')?.scrollIntoView({behavior:'smooth',block:'start'}));
     }
 }
 
