@@ -39,7 +39,7 @@ function waktuLokalToko(date, timezone='Asia/Jakarta') {
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:timezone,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
     const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));
     const days={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
-    return {hari:days[v.weekday],fecha:\`\${v.year}-\${v.month}-\${v.day}\`,menit:Number(v.hour)*60+Number(v.minute)};
+    return {hari:days[v.weekday],fecha:`${v.year}-${v.month}-${v.day}`,menit:Number(v.hour)*60+Number(v.minute)};
 }
 function cekStatusOperasionalToko(store, now=new Date()) {
     if(!store||store.aktif===false) return {buka:false,label:'Toko tidak tersedia',alasan:'Toko sedang tidak aktif.'};
@@ -68,7 +68,7 @@ function tampilkanPopupTokoTutup(store,status) {
     if(!popup){popup=document.createElement('div');popup.id='store-closed-popup';popup.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:20px;';document.body.appendChild(popup);}
     const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const name=esc(store?.nama_toko||'Toko'),reason=esc(status?.alasan||'Toko belum dapat menerima pesanan.');
-    popup.innerHTML=\`<section role="dialog" aria-modal="true" aria-labelledby="store-closed-title" style="width:min(100%,360px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0003;text-align:center;"><div style="width:52px;height:52px;border-radius:16px;background:#fff1e8;color:#e85b24;display:grid;place-items:center;margin:0 auto 12px;"><span class="material-icons-round" style="font-size:28px;">store</span></div><h2 id="store-closed-title" style="font-size:18px;margin:0 0 7px;">Toko sedang tutup</h2><p style="font-size:13px;color:#667085;margin:0 0 5px;">\${name}</p><p style="font-size:13px;line-height:1.55;color:#667085;margin:0 0 18px;">\${reason}</p><button type="button" id="store-closed-ok" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f4511e;color:#fff;font-weight:700;">Mengerti</button></section>\`;
+    popup.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="store-closed-title" style="width:min(100%,360px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0003;text-align:center;"><div style="width:52px;height:52px;border-radius:16px;background:#fff1e8;color:#e85b24;display:grid;place-items:center;margin:0 auto 12px;"><span class="material-icons-round" style="font-size:28px;">store</span></div><h2 id="store-closed-title" style="font-size:18px;margin:0 0 7px;">Toko sedang tutup</h2><p style="font-size:13px;color:#667085;margin:0 0 5px;">${name}</p><p style="font-size:13px;line-height:1.55;color:#667085;margin:0 0 18px;">${reason}</p><button type="button" id="store-closed-ok" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f4511e;color:#fff;font-weight:700;">Mengerti</button></section>`;
     popup.querySelector('#store-closed-ok').addEventListener('click',()=>popup.remove());
 }
 
@@ -128,7 +128,7 @@ function tampilkanProduk(daftarProduk) {
     const gridProduk = document.getElementById('konten-produk');
     if (!gridProduk) return;
     const jumlahProduk = document.getElementById('jumlah-produk');
-    if (jumlahProduk) jumlahProduk.textContent = \`\${(daftarProduk || []).length} produk\`;
+    if (jumlahProduk) jumlahProduk.textContent = `${(daftarProduk || []).length} produk`;
     gridProduk.innerHTML = "";
     if (!daftarProduk || daftarProduk.length === 0) {
         gridProduk.innerHTML = '<p style="text-align:center;grid-column:span 2;color:var(--text-gray);padding:20px;">Produk tidak ditemukan.</p>';
@@ -141,26 +141,26 @@ function tampilkanProduk(daftarProduk) {
         const fotoProduk=produk.foto_1_url||produk.foto||'https://via.placeholder.com/150';
         const tersedia=offers.filter(o=>Number(o.stok)>0);
         const buka=tersedia.filter(o=>cekStatusOperasionalToko(o.store).buka);
-        const teksStatus=offers.length?(buka.length?\`\${buka.length} toko buka\`:'Toko sedang tutup'):(Number(produk.stok)>0?'Tersedia':'Belum tersedia');
+        const teksStatus=offers.length?(buka.length?`${buka.length} toko buka`:'Toko sedang tutup'):(Number(produk.stok)>0?'Tersedia':'Belum tersedia');
         const statusClass=buka.length||(!offers.length&&Number(produk.stok)>0)?'stok-ready':'stok-habis';
         const hargaFormat=rupiah(hargaTerendah);
-        gridProduk.innerHTML+=\`
+        gridProduk.innerHTML+=`
           <div class="premium-card">
-            <div class="img-container" onclick="bukaDetailProduk('\${produk.id}')" style="cursor:pointer;">
-              <span class="tag-stok \${statusClass}">\${teksStatus}</span>
-              <img src="\${fotoProduk}" class="premium-img" alt="\${produk.nama||'Produk'}" loading="lazy">
+            <div class="img-container" onclick="bukaDetailProduk('${produk.id}')" style="cursor:pointer;">
+              <span class="tag-stok ${statusClass}">${teksStatus}</span>
+              <img src="${fotoProduk}" class="premium-img" alt="${produk.nama||'Produk'}" loading="lazy">
             </div>
             <div class="info-container">
-              <h3 class="item-name" onclick="bukaDetailProduk('\${produk.id}')" style="cursor:pointer;">\${produk.nama||'Tanpa Nama'}</h3>
+              <h3 class="item-name" onclick="bukaDetailProduk('${produk.id}')" style="cursor:pointer;">${produk.nama||'Tanpa Nama'}</h3>
               <div class="price-action-row">
-                <p class="item-price">Mulai \${hargaFormat}</p>
-                <button class="btn-round-add" type="button" aria-label="Pilih toko untuk \${produk.nama||'produk'}" onclick="bukaDetailProduk('\${produk.id}')">
+                <p class="item-price">Mulai ${hargaFormat}</p>
+                <button class="btn-round-add" type="button" aria-label="Pilih toko untuk ${produk.nama||'produk'}" onclick="bukaDetailProduk('${produk.id}')">
                   <span class="material-icons-round" style="font-size:20px;">storefront</span>
                 </button>
               </div>
-              <small class="market-offer-count">\${offers.length?offers.length+' toko menawarkan':'Lihat detail produk'}</small>
+              <small class="market-offer-count">${offers.length?offers.length+' toko menawarkan':'Lihat detail produk'}</small>
             </div>
-          </div>\`;
+          </div>`;
     });
 }
 
@@ -205,32 +205,32 @@ function renderDetailHalaman(p) {
     const minPrice=offers.length?Math.min(...offers.map(o=>Number(o.harga)||0)):Number(p.harga)||0;
     const nama=escapeHTML(p.nama||'Tanpa Nama'),kategori=escapeHTML(p.kategori||'Umum');
     const deskripsi=escapeHTML(p.deskripsi||'Informasi produk akan segera diperbarui.');
-    const thumbnails=listFoto.length>1?\`<div class="detail-gallery-thumbs" aria-label="Pilih foto produk">\${listFoto.map((url,index)=>\`<button class="detail-thumb \${index===0?'is-active':''}" type="button" data-photo-index="\${index}" aria-label="Lihat foto \${index+1}" aria-pressed="\${index===0?'true':'false'}"><img src="\${escapeHTML(url)}" alt="" loading="lazy"></button>\`).join('')}</div>\`:'';
+    const thumbnails=listFoto.length>1?`<div class="detail-gallery-thumbs" aria-label="Pilih foto produk">${listFoto.map((url,index)=>`<button class="detail-thumb ${index===0?'is-active':''}" type="button" data-photo-index="${index}" aria-label="Lihat foto ${index+1}" aria-pressed="${index===0?'true':'false'}"><img src="${escapeHTML(url)}" alt="" loading="lazy"></button>`).join('')}</div>`:'';
     const offerCards=offers.map((offer,index)=>{
         const status=cekStatusOperasionalToko(offer.store);
         const stock=Number(offer.stok)||0;
         const state=stock<=0?'Stok habis':status.label;
         const stateClass=stock<=0?'is-empty':status.buka?'is-ready':'is-empty';
-        return \`<article class="store-offer-card">
-          <div class="store-offer-top"><strong>\${escapeHTML(offer.store.nama_toko)}</strong><span class="detail-stock \${stateClass}">\${escapeHTML(state)}</span></div>
-          <div class="store-offer-bottom"><div><strong class="store-offer-price">\${rupiah(offer.harga)}</strong><small>\${stock>0?'Stok tersedia: '+stock:'Stok habis'}</small></div><button type="button" class="store-offer-button" data-offer-index="\${index}" \${stock<=0?'disabled':''}>\${stock<=0?'Stok habis':'Pilih toko'}</button></div>
-          <small class="store-offer-hours">\${escapeHTML(status.buka?'Toko menerima pesanan saat ini':status.alasan)}</small>
-        </article>\`;
+        return `<article class="store-offer-card">
+          <div class="store-offer-top"><strong>${escapeHTML(offer.store.nama_toko)}</strong><span class="detail-stock ${stateClass}">${escapeHTML(state)}</span></div>
+          <div class="store-offer-bottom"><div><strong class="store-offer-price">${rupiah(offer.harga)}</strong><small>${stock>0?'Stok tersedia: '+stock:'Stok habis'}</small></div><button type="button" class="store-offer-button" data-offer-index="${index}" ${stock<=0?'disabled':''}>${stock<=0?'Stok habis':'Pilih toko'}</button></div>
+          <small class="store-offer-hours">${escapeHTML(status.buka?'Toko menerima pesanan saat ini':status.alasan)}</small>
+        </article>`;
     }).join('');
-    const statusText=offers.length?(available.length?\`\${available.length} toko sedang buka\`:'Semua toko sedang tutup'):(Number(p.stok)>0?'Produk tersedia':'Stok habis');
-    container.innerHTML=\`
+    const statusText=offers.length?(available.length?`${available.length} toko sedang buka`:'Semua toko sedang tutup'):(Number(p.stok)>0?'Produk tersedia':'Stok habis');
+    container.innerHTML=`
       <section class="detail-page-wrap">
-        <div class="detail-gallery"><div class="detail-main-photo"><img src="\${escapeHTML(listFoto[0])}" id="foto-utama" class="main-img-medium" alt="\${nama}" fetchpriority="high"><span class="detail-photo-count">\${listFoto.length} foto</span></div>\${thumbnails}</div>
+        <div class="detail-gallery"><div class="detail-main-photo"><img src="${escapeHTML(listFoto[0])}" id="foto-utama" class="main-img-medium" alt="${nama}" fetchpriority="high"><span class="detail-photo-count">${listFoto.length} foto</span></div>${thumbnails}</div>
         <section class="detail-content-card">
-          <div class="detail-badge-row"><span class="detail-kategori-pill">\${kategori}</span><span class="detail-stock \${available.length?'is-ready':'is-empty'}"><span class="detail-stock-dot"></span>\${escapeHTML(statusText)}</span></div>
-          <h1 class="detail-nama">\${nama}</h1>
-          <p class="detail-price-label">Harga mulai dari</p><div class="detail-harga-tag">\${rupiah(minPrice)}</div>
+          <div class="detail-badge-row"><span class="detail-kategori-pill">${kategori}</span><span class="detail-stock ${available.length?'is-ready':'is-empty'}"><span class="detail-stock-dot"></span>${escapeHTML(statusText)}</span></div>
+          <h1 class="detail-nama">${nama}</h1>
+          <p class="detail-price-label">Harga mulai dari</p><div class="detail-harga-tag">${rupiah(minPrice)}</div>
           <div class="detail-info-divider"></div>
-          <section class="detail-offers" id="detail-offers"><h2>Pilih toko</h2><p class="detail-offers-intro">Harga dan stok dapat berbeda di setiap toko. Produk dari toko yang tutup tidak dapat dipesan.</p>\${offerCards||'<p class="detail-offers-empty">Belum ada toko yang menawarkan produk ini.</p>'}</section>
-          <div class="detail-deskripsi-box"><h2>Deskripsi produk</h2><p>\${deskripsi}</p></div>
+          <section class="detail-offers" id="detail-offers"><h2>Pilih toko</h2><p class="detail-offers-intro">Harga dan stok dapat berbeda di setiap toko. Produk dari toko yang tutup tidak dapat dipesan.</p>${offerCards||'<p class="detail-offers-empty">Belum ada toko yang menawarkan produk ini.</p>'}</section>
+          <div class="detail-deskripsi-box"><h2>Deskripsi produk</h2><p>${deskripsi}</p></div>
         </section>
         <p class="detail-assurance"><span class="material-icons-round">verified_user</span>Belanja praktis dan mudah di Loji Express</p>
-      </section>\`;
+      </section>`;
     const mainPhoto=document.getElementById('foto-utama');
     container.querySelectorAll('[data-photo-index]').forEach(button=>button.addEventListener('click',()=>{
         const index=Number(button.dataset.photoIndex);if(!listFoto[index]||!mainPhoto)return;mainPhoto.src=listFoto[index];
@@ -322,7 +322,7 @@ function handleSearch(keyword) {
 
 function tambahKeKeranjang(produk) {
     const stokVal=Number(produk.stok)||0;
-    if(stokVal<=0){alert(\`Stok untuk "\${produk.nama}" sedang habis.\`);return;}
+    if(stokVal<=0){alert(`Stok untuk "${produk.nama}" sedang habis.`);return;}
     if(produk.store){
         const status=cekStatusOperasionalToko(produk.store);
         if(!status.buka){tampilkanPopupTokoTutup(produk.store,status);return;}
@@ -332,7 +332,7 @@ function tambahKeKeranjang(produk) {
     const indexExist=keranjang.findIndex(item=>(item.store_product_id||item.id)===key);
     const fotoItem=produk.foto||produk.foto_1_url||'';
     if(indexExist!==-1){
-        if(Number(keranjang[indexExist].jumlah)>=stokVal){alert(\`Jumlah pembelian tidak boleh melebihi stok tersedia (\${stokVal} pcs).\`);return;}
+        if(Number(keranjang[indexExist].jumlah)>=stokVal){alert(`Jumlah pembelian tidak boleh melebihi stok tersedia (${stokVal} pcs).`);return;}
         keranjang[indexExist].jumlah+=1;
     }else{
         keranjang.push({id:produk.id,store_product_id:produk.store_product_id||null,store_id:produk.store_id||null,nama_toko:produk.nama_toko||'Toko Loji Express',store:produk.store||null,store_latitude:produk.store_latitude??null,store_longitude:produk.store_longitude??null,nama:produk.nama,harga:Number(produk.harga)||0,stok:stokVal,foto:fotoItem,jumlah:1});
@@ -402,13 +402,13 @@ function renderKeranjang() {
         const status=group.store?cekStatusOperasionalToko(group.store):{buka:true,label:'Buka',alasan:''};
         const head=document.createElement('section');head.className='cart-store-group';
         const safeStore=String(group.name).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-        head.innerHTML=\`<div class="cart-store-heading"><strong>\${safeStore}</strong><span class="cart-store-status \${status.buka?'is-open':'is-closed'}">\${status.buka?'Buka':status.label}</span></div>\`;
+        head.innerHTML=`<div class="cart-store-heading"><strong>${safeStore}</strong><span class="cart-store-status ${status.buka?'is-open':'is-closed'}">${status.buka?'Buka':status.label}</span></div>`;
         group.items.forEach(({item,index})=>{
             const subtotal=(Number(item.harga)||0)*(Number(item.jumlah)||0);
             const row=document.createElement('div');row.className='cart-item';
             const safeName=String(item.nama||'Produk').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
             const safeFoto=String(item.foto||'').replace(/["<>]/g,'');
-            row.innerHTML=\`<img src="\${safeFoto}" class="item-img-cart" alt=""><div style="flex:1;min-width:0;"><h3 style="font-size:13px;font-weight:600;margin:0 0 4px;">\${safeName}</h3><p style="font-size:13px;font-weight:700;color:var(--accent-orange);margin:0;">\${rupiah(subtotal)} (\${item.jumlah}x)</p>\${status.buka?'':'<small class="cart-closed-warning">Toko sedang tutup. Barang ini tidak bisa dipesan.</small>'}</div><div style="display:flex;align-items:center;gap:7px;"><button type="button" aria-label="Kurangi jumlah" onclick="ubahJumlah(\${index},-1)" class="cart-qty-btn">−</button><span style="font-size:13px;font-weight:600;">\${item.jumlah}</span><button type="button" aria-label="Tambah jumlah" onclick="ubahJumlah(\${index},1)" class="cart-qty-btn">+</button></div>\`;
+            row.innerHTML=`<img src="${safeFoto}" class="item-img-cart" alt=""><div style="flex:1;min-width:0;"><h3 style="font-size:13px;font-weight:600;margin:0 0 4px;">${safeName}</h3><p style="font-size:13px;font-weight:700;color:var(--accent-orange);margin:0;">${rupiah(subtotal)} (${item.jumlah}x)</p>${status.buka?'':'<small class="cart-closed-warning">Toko sedang tutup. Barang ini tidak bisa dipesan.</small>'}</div><div style="display:flex;align-items:center;gap:7px;"><button type="button" aria-label="Kurangi jumlah" onclick="ubahJumlah(${index},-1)" class="cart-qty-btn">−</button><span style="font-size:13px;font-weight:600;">${item.jumlah}</span><button type="button" aria-label="Tambah jumlah" onclick="ubahJumlah(${index},1)" class="cart-qty-btn">+</button></div>`;
             head.appendChild(row);
         });
         wadah.appendChild(head);
@@ -784,13 +784,13 @@ async function ambilDataProdukTersimpan() {
     try {
         const opsiFetch={method:'GET',headers:SUPABASE_HEADERS,cache:'no-store'};
         const [resProduk,resKategori,resOffers,resHours,resClosures]=await Promise.all([
-            fetch(\`\${SUPABASE_URL}/rest/v1/products?select=id,nama,kategori,harga,stok,deskripsi,foto_1_url,foto_2_url,foto_3_url,aktif,urutan&aktif=eq.true&order=urutan.asc,nama.asc\`,opsiFetch),
-            fetch(\`\${SUPABASE_URL}/rest/v1/categories?select=nama,urutan&aktif=eq.true&order=urutan.asc,nama.asc\`,opsiFetch),
-            fetch(\`\${SUPABASE_URL}/rest/v1/store_products?select=id,product_id,store_id,harga,stok,aktif,stores(id,nama_toko,alamat,latitude,longitude,whatsapp,aktif,jadwal_aktif,buka_sementara,alasan_tutup,timezone)&aktif=eq.true\`,opsiFetch),
-            fetch(\`\${SUPABASE_URL}/rest/v1/store_operating_hours?select=store_id,hari,jam_buka,jam_tutup,tutup\`,opsiFetch),
-            fetch(\`\${SUPABASE_URL}/rest/v1/store_closures?select=store_id,tanggal,jam_mulai,jam_selesai,alasan,tutup_sehari&tanggal=gte.\${new Date().toISOString().slice(0,10)}\`,opsiFetch)
+            fetch(`${SUPABASE_URL}/rest/v1/products?select=id,nama,kategori,harga,stok,deskripsi,foto_1_url,foto_2_url,foto_3_url,aktif,urutan&aktif=eq.true&order=urutan.asc,nama.asc`,opsiFetch),
+            fetch(`${SUPABASE_URL}/rest/v1/categories?select=nama,urutan&aktif=eq.true&order=urutan.asc,nama.asc`,opsiFetch),
+            fetch(`${SUPABASE_URL}/rest/v1/store_products?select=id,product_id,store_id,harga,stok,aktif,stores(id,nama_toko,alamat,latitude,longitude,whatsapp,aktif,jadwal_aktif,buka_sementara,alasan_tutup,timezone)&aktif=eq.true`,opsiFetch),
+            fetch(`${SUPABASE_URL}/rest/v1/store_operating_hours?select=store_id,hari,jam_buka,jam_tutup,tutup`,opsiFetch),
+            fetch(`${SUPABASE_URL}/rest/v1/store_closures?select=store_id,tanggal,jam_mulai,jam_selesai,alasan,tutup_sehari&tanggal=gte.${new Date().toISOString().slice(0,10)}`,opsiFetch)
         ]);
-        for(const [name,response] of [['produk',resProduk],['kategori',resKategori],['penawaran toko',resOffers],['jadwal toko',resHours],['libur toko',resClosures]])if(!response.ok)throw new Error(\`Gagal mengambil \${name} dari Supabase (HTTP \${response.status}).\`);
+        for(const [name,response] of [['produk',resProduk],['kategori',resKategori],['penawaran toko',resOffers],['jadwal toko',resHours],['libur toko',resClosures]])if(!response.ok)throw new Error(`Gagal mengambil ${name} dari Supabase (HTTP ${response.status}).`);
         const [products,categories,offers,hours,closures]=await Promise.all([resProduk.json(),resKategori.json(),resOffers.json(),resHours.json(),resClosures.json()]);
         if(![products,categories,offers,hours,closures].every(Array.isArray))throw new Error('Format data marketplace tidak sesuai.');
         const offerMap=new Map();
