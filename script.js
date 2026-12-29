@@ -60,15 +60,23 @@ function cekStatusOperasionalToko(store, now=new Date()) {
     const previous=hours.find(x=>Number(x.hari)===(local.hari+6)%7);
     const inHours=(row,minute)=>{if(!row||row.tutup||!row.jam_buka||!row.jam_tutup)return false;const s=Number(row.jam_buka.slice(0,2))*60+Number(row.jam_buka.slice(3,5));const e=Number(row.jam_tutup.slice(0,2))*60+Number(row.jam_tutup.slice(3,5));return s<e?(minute>=s&&minute<e):(minute>=s||minute<e);};
     if(inHours(today,local.menit)||(previous&&!previous.tutup&&previous.jam_buka>previous.jam_tutup&&inHours(previous,local.menit))) return {buka:true,label:'Buka',alasan:''};
-    const reason=today?.tutup?'Toko libur hari ini.':today?.jam_buka?'Toko belum buka atau sudah melewati jam operasional.':'Jadwal operasional toko belum diatur.';
-    return {buka:false,label:today?.tutup?'Libur':'Toko tutup',alasan:reason};
+    let label=today?.tutup?'Toko libur hari ini':'Toko belum buka';
+    let reason=today?.tutup?'Toko libur hari ini.':'Jadwal operasional toko belum diatur.';
+    if(today&&!today.tutup&&today.jam_buka&&today.jam_tutup){
+        const start=Number(today.jam_buka.slice(0,2))*60+Number(today.jam_buka.slice(3,5));
+        const end=Number(today.jam_tutup.slice(0,2))*60+Number(today.jam_tutup.slice(3,5));
+        if(start<end&&local.menit>=end){label='Toko sudah tutup';reason='Toko tutup pukul '+today.jam_tutup.slice(0,5)+'.';}
+        else if(start<end&&local.menit<start){label='Toko belum buka';reason='Toko mulai buka pukul '+today.jam_buka.slice(0,5)+'.';}
+        else if(start>end){label='Toko belum buka';reason='Toko mulai buka pukul '+today.jam_buka.slice(0,5)+' dan tutup pukul '+today.jam_tutup.slice(0,5)+'.';}
+    }
+    return {buka:false,label,alasan:reason};
 }
 function tampilkanPopupTokoTutup(store,status) {
     let popup=document.getElementById('store-closed-popup');
     if(!popup){popup=document.createElement('div');popup.id='store-closed-popup';popup.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:20px;';document.body.appendChild(popup);}
     const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const name=esc(store?.nama_toko||'Toko'),reason=esc(status?.alasan||'Toko belum dapat menerima pesanan.');
-    popup.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="store-closed-title" style="width:min(100%,360px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0003;text-align:center;"><div style="width:52px;height:52px;border-radius:16px;background:#fff1e8;color:#e85b24;display:grid;place-items:center;margin:0 auto 12px;"><span class="material-icons-round" style="font-size:28px;">store</span></div><h2 id="store-closed-title" style="font-size:18px;margin:0 0 7px;">Toko sedang tutup</h2><p style="font-size:13px;color:#667085;margin:0 0 5px;">${name}</p><p style="font-size:13px;line-height:1.55;color:#667085;margin:0 0 18px;">${reason}</p><button type="button" id="store-closed-ok" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f4511e;color:#fff;font-weight:700;">Mengerti</button></section>`;
+    popup.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="store-closed-title" style="width:min(100%,360px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 60px #0003;text-align:center;"><div style="width:52px;height:52px;border-radius:16px;background:#fff1e8;color:#e85b24;display:grid;place-items:center;margin:0 auto 12px;"><span class="material-icons-round" style="font-size:28px;">store</span></div><h2 id="store-closed-title" style="font-size:18px;margin:0 0 7px;">${esc(status?.label||"Toko sedang tutup")}</h2><p style="font-size:13px;color:#667085;margin:0 0 5px;">${name}</p><p style="font-size:13px;line-height:1.55;color:#667085;margin:0 0 18px;">${reason}</p><button type="button" id="store-closed-ok" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f4511e;color:#fff;font-weight:700;">Mengerti</button></section>`;
     popup.querySelector('#store-closed-ok').addEventListener('click',()=>popup.remove());
 }
 
