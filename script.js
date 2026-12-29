@@ -418,8 +418,14 @@ function renderKeranjang() {
 
 function ubahJumlah(index, perubahan) {
     let keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
-    keranjang[index].jumlah += perubahan;
-    if (keranjang[index].jumlah <= 0) keranjang.splice(index, 1);
+    if (!keranjang[index]) return;
+    const next = Number(keranjang[index].jumlah) + Number(perubahan);
+    if (perubahan > 0 && Number(keranjang[index].stok) > 0 && next > Number(keranjang[index].stok)) {
+        tampilkanPopupPesanError('Melebihi stok toko', `Stok ${keranjang[index].nama} hanya ${keranjang[index].stok}.`);
+        return;
+    }
+    if (next <= 0) keranjang.splice(index, 1);
+    else keranjang[index].jumlah = next;
     localStorage.setItem('keranjang', JSON.stringify(keranjang));
     renderKeranjang();
 }
@@ -427,12 +433,14 @@ function ubahJumlah(index, perubahan) {
 function hitungUlangTotal() {
     const keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
     const subtotal = keranjang.reduce((sum, item) => sum + ((Number(item.harga) || 0) * (Number(item.jumlah) || 0)), 0);
-    const ongkir = hasilOngkir ? hasilOngkir.biaya : null;
+    const storeIds = [...new Set(keranjang.map(item => item.store_id || 'loji-express'))];
+    const multiStore = storeIds.length > 1;
+    const ongkir = !multiStore && hasilOngkir ? hasilOngkir.biaya : null;
     const elSubtotal = document.getElementById('subtotal-produk');
     const elOngkir = document.getElementById('ongkir-akhir');
     const elTotal = document.getElementById('total-akhir');
     if (elSubtotal) elSubtotal.textContent = rupiah(subtotal);
-    if (elOngkir) elOngkir.textContent = ongkir === null ? 'Belum dihitung' : rupiah(ongkir);
+    if (elOngkir) elOngkir.textContent = multiStore ? 'Rute gabungan belum aktif' : ongkir === null ? 'Belum dihitung' : rupiah(ongkir);
     if (elTotal) elTotal.textContent = ongkir === null ? '—' : rupiah(subtotal + ongkir);
 }
 
