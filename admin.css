@@ -230,3 +230,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 /* Jadwal operasional toko */
 .store-hours-editor{margin-top:8px;padding:14px;border:1px solid #e7eaf0;border-radius:12px;background:#fafbfc}.store-hours-editor h3{margin:0 0 4px;font-size:14px}.store-hours-editor .hint{margin:0 0 10px}.store-hour-row{display:grid;grid-template-columns:74px 72px minmax(85px,1fr) minmax(85px,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid #edf0f4;font-size:12px}.store-hour-row .check-label{display:flex;align-items:center;gap:4px;margin:0;font-size:11px}.store-hour-row input[type=time]{min-width:0;width:100%;padding:8px;border:1px solid #dfe3e9;border-radius:8px;background:#fff;font:inherit}.store-hour-row input:disabled{opacity:.4}@media(max-width:480px){.store-hour-row{grid-template-columns:1fr 68px 1fr 1fr;gap:5px;font-size:11px}.store-hour-row .check-label{font-size:10px}}
+
+/* Product-to-store fields */
+.dialog-card select{width:100%;border:1px solid #dfe5ee;border-radius:10px;padding:12px;color:#172033;background:#fff;outline:none}
+.dialog-card select:focus{border-color:#f15a24;box-shadow:0 0 0 3px #f15a2418}
+.dialog-card select:disabled{background:#f2f4f7;color:#98a2b3}
