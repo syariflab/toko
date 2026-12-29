@@ -391,36 +391,28 @@ function tampilkanPopupKeranjangKosong() {
 }
 
 function renderKeranjang() {
-    let keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
-    const wadah = document.getElementById('daftar-keranjang');
-    if (!wadah) return;
-
-    wadah.innerHTML = "";
-    if (keranjang.length === 0) {
-        wadah.innerHTML = '<p style="text-align:center; color:var(--text-gray); padding:20px;">Keranjang belanja Anda masih kosong.</p>';
-        tampilkanPopupKeranjangKosong();
-        hitungUlangTotal();
-        return;
+    const keranjang=JSON.parse(localStorage.getItem('keranjang'))||[];
+    const wadah=document.getElementById('daftar-keranjang');
+    if(!wadah)return;
+    wadah.innerHTML='';
+    if(!keranjang.length){wadah.innerHTML='<p style="text-align:center;color:var(--text-gray);padding:20px;">Keranjang belanja Anda masih kosong.</p>';tampilkanPopupKeranjangKosong();hitungUlangTotal();return;}
+    const groups=new Map();
+    keranjang.forEach((item,index)=>{const key=item.store_id||'loji-express';if(!groups.has(key))groups.set(key,{name:item.nama_toko||'Toko Loji Express',store:item.store||null,items:[]});groups.get(key).items.push({item,index});});
+    for(const group of groups.values()){
+        const status=group.store?cekStatusOperasionalToko(group.store):{buka:true,label:'Buka',alasan:''};
+        const head=document.createElement('section');head.className='cart-store-group';
+        const safeStore=String(group.name).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        head.innerHTML=\`<div class="cart-store-heading"><strong>\${safeStore}</strong><span class="cart-store-status \${status.buka?'is-open':'is-closed'}">\${status.buka?'Buka':status.label}</span></div>\`;
+        group.items.forEach(({item,index})=>{
+            const subtotal=(Number(item.harga)||0)*(Number(item.jumlah)||0);
+            const row=document.createElement('div');row.className='cart-item';
+            const safeName=String(item.nama||'Produk').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+            const safeFoto=String(item.foto||'').replace(/["<>]/g,'');
+            row.innerHTML=\`<img src="\${safeFoto}" class="item-img-cart" alt=""><div style="flex:1;min-width:0;"><h3 style="font-size:13px;font-weight:600;margin:0 0 4px;">\${safeName}</h3><p style="font-size:13px;font-weight:700;color:var(--accent-orange);margin:0;">\${rupiah(subtotal)} (\${item.jumlah}x)</p>\${status.buka?'':'<small class="cart-closed-warning">Toko sedang tutup. Barang ini tidak bisa dipesan.</small>'}</div><div style="display:flex;align-items:center;gap:7px;"><button type="button" aria-label="Kurangi jumlah" onclick="ubahJumlah(\${index},-1)" class="cart-qty-btn">−</button><span style="font-size:13px;font-weight:600;">\${item.jumlah}</span><button type="button" aria-label="Tambah jumlah" onclick="ubahJumlah(\${index},1)" class="cart-qty-btn">+</button></div>\`;
+            head.appendChild(row);
+        });
+        wadah.appendChild(head);
     }
-
-    keranjang.forEach((item, index) => {
-        let subtotal = item.harga * item.jumlah;
-        const formatSubtotal = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(subtotal);
-        wadah.innerHTML += `
-            <div class="cart-item">
-                <img src="${item.foto}" class="item-img-cart">
-                <div style="flex: 1;">
-                    <h3 style="font-size: 13.5px; font-weight: 600; margin: 0 0 4px 0;">${item.nama}</h3>
-                    <p style="font-size: 14px; font-weight: 700; color: var(--accent-orange); margin: 0;">${formatSubtotal} (${item.jumlah}x)</p>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <button onclick="ubahJumlah(${index}, -1)" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #e0e4ec; background: #ffffff; font-weight: bold; cursor: pointer;">-</button>
-                    <span style="font-size: 13px; font-weight: 600;">${item.jumlah}</span>
-                    <button onclick="ubahJumlah(${index}, 1)" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #e0e4ec; background: #ffffff; font-weight: bold; cursor: pointer;">+</button>
-                </div>
-            </div>
-        `;
-    });
     hitungUlangTotal();
 }
 
@@ -571,7 +563,13 @@ async function hitungOngkirBerdasarkanJarak(dariTombol = false) {
     }
     aturStatusOngkir('Menghitung rute berkendara dari toko ke posisi GPS kamu…');
     try {
-        const asal = `${ONGKIR_CONFIG.tokoLng},${ONGKIR_CONFIG.tokoLat}`;
+        const cartNow=bacaKeranjangAman();
+        const storeIds=[...new Set(cartNow.map(item=>item.store_id||'loji-express'))];
+        if(storeIds.length>1) throw new Error('Keranjang berisi beberapa toko. Ongkir multi-toko sedang disiapkan; checkout belum bisa dilanjutkan.');
+        const firstItem=cartNow[0];
+        const asalLat=Number(firstItem?.store_latitude)||ONGKIR_CONFIG.tokoLat;
+        const asalLng=Number(firstItem?.store_longitude)||ONGKIR_CONFIG.tokoLng;
+        const asal = `${asalLng},${asalLat}`;
         const tujuan = `${titikTujuanPengiriman.lng},${titikTujuanPengiriman.lat}`;
         const url = `${ONGKIR_CONFIG.osrmEndpoint}/${asal};${tujuan}?overview=false&steps=false`;
         const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
@@ -619,6 +617,9 @@ function kirimKeWhatsApp() {
         tampilkanPopupPesanError('Keranjang masih kosong', 'Tambahkan produk terlebih dahulu sebelum membuat pesanan.');
         return;
     }
+    const storeIds=[...new Set(keranjang.map(item=>item.store_id||'loji-express'))];
+    if(storeIds.length>1){tampilkanPopupPesanError('Keranjang dari beberapa toko','Checkout multi-toko sedang dalam tahap pembangunan. Produk tetap tersimpan di keranjang, tetapi pesanan belum dapat dikirim.');return;}
+    for(const item of keranjang){if(item.store){const status=cekStatusOperasionalToko(item.store);if(!status.buka){tampilkanPopupTokoTutup(item.store,status);return;}}}
     if (!nama || !alamat) {
         tampilkanPopupPesanError('Data belum lengkap', 'Lengkapi nama penerima dan alamat lengkap agar pesanan bisa diproses.');
         if (!nama) document.getElementById('nama')?.focus();
