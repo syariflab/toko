@@ -141,7 +141,7 @@ function tampilkanProduk(daftarProduk) {
         const fotoProduk=produk.foto_1_url||produk.foto||'https://via.placeholder.com/150';
         const tersedia=offers.filter(o=>Number(o.stok)>0);
         const buka=tersedia.filter(o=>cekStatusOperasionalToko(o.store).buka);
-        const teksStatus=offers.length?(buka.length?`${buka.length} toko buka`:'Toko sedang tutup'):(Number(produk.stok)>0?'Tersedia':'Belum tersedia');
+        const teksStatus=offers.length?(!tersedia.length?'Stok habis':buka.length?`${buka.length} toko buka`:'Toko sedang tutup'):(Number(produk.stok)>0?'Tersedia':'Belum tersedia');
         const statusClass=buka.length||(!offers.length&&Number(produk.stok)>0)?'stok-ready':'stok-habis';
         const hargaFormat=rupiah(hargaTerendah);
         gridProduk.innerHTML+=`
@@ -217,7 +217,7 @@ function renderDetailHalaman(p) {
           <small class="store-offer-hours">${escapeHTML(status.buka?'Toko menerima pesanan saat ini':status.alasan)}</small>
         </article>`;
     }).join('');
-    const statusText=offers.length?(available.length?`${available.length} toko sedang buka`:'Semua toko sedang tutup'):(Number(p.stok)>0?'Produk tersedia':'Stok habis');
+    const statusText=offers.length?(available.length?`${available.length} toko sedang buka`:offers.every(o=>Number(o.stok)<=0)?'Stok habis di semua toko':'Semua toko sedang tutup'):(Number(p.stok)>0?'Produk tersedia':'Stok habis');
     container.innerHTML=`
       <section class="detail-page-wrap">
         <div class="detail-gallery"><div class="detail-main-photo"><img src="${escapeHTML(listFoto[0])}" id="foto-utama" class="main-img-medium" alt="${nama}" fetchpriority="high"><span class="detail-photo-count">${listFoto.length} foto</span></div>${thumbnails}</div>
