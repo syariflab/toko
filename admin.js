@@ -43,12 +43,109 @@ $('add-category').addEventListener('click',()=>{ $('category-form').reset();$('c
 $('categories-body').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-category]');const del=e.target.closest('[data-delete-category]');if(edit){const c=categoryCache.find(x=>x.id===edit.dataset.editCategory);if(!c)return;$('category-id').value=c.id;$('category-name').value=c.nama;$('category-order').value=c.urutan;$('category-active').checked=c.aktif;$('category-dialog-title').textContent='Edit kategori';$('category-dialog').showModal();}if(del){if(!confirm('Hapus kategori ini? Produk yang sudah memakai nama kategori tidak ikut dihapus.'))return;const {error}=await db.from('categories').delete().eq('id',del.dataset.deleteCategory);if(error)notice(error.message,true);else{notice('Kategori dihapus.');await loadCategories();await loadOverview();}}});
 $('category-form').addEventListener('submit',async e=>{e.preventDefault();const id=$('category-id').value;const row={nama:$('category-name').value.trim(),urutan:Number($('category-order').value)||0,aktif:$('category-active').checked};const q=id?db.from('categories').update(row).eq('id',id):db.from('categories').insert(row);const {error}=await q;if(error){notice('Gagal menyimpan kategori: '+error.message,true);return;}$('category-dialog').close();notice('Kategori tersimpan.');await loadCategories();await loadOverview();});
 let productCache=[];
-async function loadProducts(){const {data,error}=await db.from('products').select('*').order('urutan').order('nama');if(error){notice('Gagal memuat produk: '+error.message,true);return;}productCache=data||[];$('products-body').innerHTML=productCache.map(p=>`<tr><td><div class="product-cell">${p.foto_1_url?'<img src="'+safe(p.foto_1_url)+'" alt="">':'<img src="" alt="">'}<span>${safe(p.nama)}</span></div></td><td>${safe(p.kategori||'—')}</td><td>${rupiah(p.harga)}</td><td>${p.stok}</td><td><span class="pill ${p.aktif?'':'off'}">${p.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-product="${safe(p.id)}" title="Edit"><span class="material-icons-round">edit</span></button><button class="icon-btn danger" data-delete-product="${safe(p.id)}" title="Hapus"><span class="material-icons-round">delete</span></button></div></td></tr>`).join('')||'<tr><td colspan="6">Belum ada produk.</td></tr>';await loadCategories();}
+let productOfferCache=[];
+let productStoreCache=[];
+async function loadProducts(){
+ const {data,error}=await db.from('products').select('*').order('urutan').order('nama');
+ if(error){notice('Gagal memuat produk: '+error.message,true);return;}
+ productCache=data||[];
+ const {data:offers,error:offerError}=await db.from('store_products').select('product_id,store_id,aktif,stores(nama_toko)').order('created_at');
+ if(offerError){notice('Produk termuat, tetapi data toko penjual gagal dimuat: '+offerError.message,true);return;}
+ productOfferCache=offers||[];
+ $('products-body').innerHTML=productCache.map(p=>{
+  const linked=productOfferCache.filter(o=>o.product_id===p.id&&o.aktif);
+  const names=linked.map(o=>o.stores?.nama_toko).filter(Boolean);
+  const toko=names.length?safe(names.join(', ')):'<span class="muted">Belum dijual di toko mana pun</span>';
+  return `<tr><td><div class="product-cell">${p.foto_1_url?'<img src="'+safe(p.foto_1_url)+'" alt="">':'<img src="" alt="">'}<span>${safe(p.nama)}</span></div></td><td>${safe(p.kategori||'—')}</td><td>${toko}</td><td><span class="pill ${p.aktif?'':'off'}">${p.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-product="${safe(p.id)}" title="Edit produk dan toko"><span class="material-icons-round">edit</span></button><button class="icon-btn danger" data-delete-product="${safe(p.id)}" title="Hapus"><span class="material-icons-round">delete</span></button></div></td></tr>`;
+ }).join('')||'<tr><td colspan="5">Belum ada produk.</td></tr>';
+ await loadCategories();
+}
 $('add-product').addEventListener('click',()=>openProduct());
-function openProduct(p=null){$('product-form').reset();$('product-id').value=p?.id||'';$('product-dialog-title').textContent=p?'Edit produk':'Tambah produk';$('product-name').value=p?.nama||'';$('product-category').value=p?.kategori||'';$('product-price').value=p?.harga??'';$('product-stock').value=p?.stok??0;$('product-order').value=p?.urutan??0;$('product-description').value=p?.deskripsi||'';$('product-active').checked=p?.aktif??true;$('product-dialog').showModal();}
-$('products-body').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-product]');const del=e.target.closest('[data-delete-product]');if(edit){openProduct(productCache.find(p=>p.id===edit.dataset.editProduct));}if(del){if(!confirm('Hapus produk ini secara permanen?'))return;const {error}=await db.from('products').delete().eq('id',del.dataset.deleteProduct);if(error)notice(error.message,true);else{notice('Produk dihapus.');await loadProducts();await loadOverview();}}});
-$('product-form').addEventListener('submit',async e=>{e.preventDefault();const id=$('product-id').value;const row={nama:$('product-name').value.trim(),kategori:$('product-category').value.trim()||null,harga:Number($('product-price').value),stok:Number($('product-stock').value),urutan:Number($('product-order').value)||0,deskripsi:$('product-description').value.trim(),aktif:$('product-active').checked,updated_at:new Date().toISOString()};const file=$('product-image').files[0];if(file){if(!file.type.startsWith('image/')){notice('File harus berupa gambar.',true);return;}if(file.size>5*1024*1024){notice('Ukuran gambar maksimal 5 MB.',true);return;}const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');const path='products/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await db.storage.from('product-images').upload(path,file,{upsert:false,contentType:file.type});if(uploadError){notice('Upload foto gagal: '+uploadError.message,true);return;}row.foto_1_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;}
-const q=id?db.from('products').update(row).eq('id',id):db.from('products').insert(row);const {error}=await q;if(error){notice('Gagal menyimpan produk: '+error.message,true);return;}$('product-dialog').close();notice('Produk berhasil disimpan.');await loadProducts();await loadOverview();});
+async function muatPilihanTokoProduk(productId=null){
+ const {data:stores,error}=await db.from('stores').select('id,nama_toko,aktif').order('nama_toko');
+ if(error)throw new Error('Daftar toko gagal dimuat: '+error.message);
+ productStoreCache=stores||[];
+ let offers=[];
+ if(productId){
+  const {data,error:offerError}=await db.from('store_products').select('id,store_id,product_id,harga,stok,aktif').eq('product_id',productId);
+  if(offerError)throw new Error('Penawaran toko gagal dimuat: '+offerError.message);
+  offers=data||[];
+ }
+ const available=productStoreCache.filter(s=>s.aktif||offers.some(o=>o.store_id===s.id));
+ $('product-store').innerHTML='<option value="">Pilih toko yang menjual produk ini</option>'+available.map(s=>`<option value="${safe(s.id)}">${safe(s.nama_toko)}${s.aktif?'':' (Nonaktif)'}</option>`).join('');
+ return offers;
+}
+function isiPenawaranTokoTerpilih(storeId,offers=[]){
+ const offer=offers.find(o=>o.store_id===storeId);
+ $('product-price').value=offer?.harga??'';
+ $('product-stock').value=offer?.stok??0;
+ $('product-offer-active').checked=offer?.aktif??true;
+}
+async function openProduct(p=null){
+ $('product-form').reset();$('product-id').value=p?.id||'';
+ $('product-dialog-title').textContent=p?'Edit produk & penawaran toko':'Tambah produk';
+ $('product-name').value=p?.nama||'';$('product-category').value=p?.kategori||'';
+ $('product-order').value=p?.urutan??0;$('product-description').value=p?.deskripsi||'';
+ $('product-active').checked=p?.aktif??true;$('product-price').value='';$('product-stock').value='0';$('product-offer-active').checked=true;
+ $('product-store').disabled=true;$('product-store').innerHTML='<option value="">Memuat toko...</option>';
+ try{
+  const offers=await muatPilihanTokoProduk(p?.id||null);
+  if(!productStoreCache.some(s=>s.aktif)){throw new Error('Belum ada toko aktif. Tambahkan atau aktifkan toko terlebih dahulu.');}
+  const first=offers.find(o=>productStoreCache.some(s=>s.id===o.store_id&&s.aktif))||offers[0];
+  $('product-store').value=first?.store_id||productStoreCache.find(s=>s.aktif)?.id||'';
+  isiPenawaranTokoTerpilih($('product-store').value,offers);
+  $('product-store').disabled=false;
+  $('product-store').dataset.offers=JSON.stringify(offers);
+  $('product-dialog').showModal();
+ }catch(error){notice(error.message,true);}
+}
+$('product-store').addEventListener('change',()=>{
+ let offers=[];try{offers=JSON.parse($('product-store').dataset.offers||'[]');}catch(e){}
+ isiPenawaranTokoTerpilih($('product-store').value,offers);
+});
+$('products-body').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit-product]'),del=e.target.closest('[data-delete-product]');
+ if(edit){await openProduct(productCache.find(p=>p.id===edit.dataset.editProduct));}
+ if(del){if(!confirm('Hapus produk ini secara permanen? Penawaran toko dan data terkait yang terikat produk juga akan mengikuti aturan database.'))return;const {error}=await db.from('products').delete().eq('id',del.dataset.deleteProduct);if(error)notice('Produk gagal dihapus: '+error.message,true);else{notice('Produk dihapus.');await loadProducts();await loadOverview();}}
+});
+$('product-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const id=$('product-id').value;
+ const storeId=$('product-store').value;
+ const harga=Number($('product-price').value),stok=Number($('product-stock').value);
+ if(!storeId){notice('Pilih toko yang menjual produk ini.',true);return;}
+ if(!Number.isFinite(harga)||harga<0||!Number.isInteger(stok)||stok<0){notice('Periksa harga dan stok toko.',true);return;}
+ const row={nama:$('product-name').value.trim(),kategori:$('product-category').value.trim()||null,urutan:Number($('product-order').value)||0,deskripsi:$('product-description').value.trim(),aktif:$('product-active').checked,updated_at:new Date().toISOString()};
+ if(!row.nama){notice('Nama produk wajib diisi.',true);return;}
+ const file=$('product-image').files[0];
+ if(file){
+  if(!file.type.startsWith('image/')){notice('File harus berupa gambar.',true);return;}
+  if(file.size>5*1024*1024){notice('Ukuran gambar maksimal 5 MB.',true);return;}
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const path='products/'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from('product-images').upload(path,file,{upsert:false,contentType:file.type});
+  if(uploadError){notice('Upload foto gagal: '+uploadError.message,true);return;}
+  row.foto_1_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+ }
+ let savedProductId=id;
+ if(id){
+  const {error}=await db.from('products').update(row).eq('id',id);
+  if(error){notice('Gagal menyimpan data katalog: '+error.message,true);return;}
+ }else{
+  const {data,error}=await db.from('products').insert(row).select('id').single();
+  if(error){notice('Gagal menyimpan data katalog: '+error.message,true);return;}
+  savedProductId=data.id;$('product-id').value=savedProductId;
+ }
+ const offerRow={store_id:storeId,product_id:savedProductId,harga,stok,aktif:$('product-offer-active').checked&&row.aktif,updated_at:new Date().toISOString()};
+ const {error:offerError}=await db.from('store_products').upsert(offerRow,{onConflict:'store_id,product_id'});
+ if(offerError){
+  notice('Data katalog tersimpan, tetapi penawaran toko gagal disimpan: '+offerError.message+'. Jangan tutup formulir; periksa koneksi lalu tekan Simpan lagi.',true);
+  return;
+ }
+ $('product-dialog').close();notice('Produk dan penawaran toko berhasil disimpan.');
+ await loadProducts();await loadOverview();
+ if(document.querySelector('[data-page="stores"].active'))await loadStores();
+});
 let orderCache=[];
 async function loadOrders(){const {data,error}=await db.from('orders').select('*').order('created_at',{ascending:false}).limit(100);if(error){notice('Gagal memuat pesanan: '+error.message,true);return;}orderCache=data||[];$('orders-body').innerHTML=orderCache.map(o=>`<tr><td><strong>${safe(o.nomor_pesanan)}</strong></td><td>${safe(o.nama_pelanggan)}</td><td>${rupiah(o.total)}</td><td>${new Date(o.created_at).toLocaleDateString('id-ID')}</td><td><select class="status-select" data-status-order="${o.id}">${Object.entries(statusNames).map(([v,n])=>'<option value="'+v+'" '+(o.status===v?'selected':'')+'>'+n+'</option>').join('')}</select></td><td><button class="icon-btn" data-view-order="${o.id}" title="Detail"><span class="material-icons-round">visibility</span></button></td></tr>`).join('')||'<tr><td colspan="6">Belum ada pesanan.</td></tr>';}
 $('refresh-orders').addEventListener('click',loadOrders);
