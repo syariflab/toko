@@ -63,7 +63,7 @@ let storeCache=[];
 let storeHoursCache=[];
 function renderStoreHourRows(hours=[]){
  const byDay=new Map(hours.map(x=>[Number(x.hari),x]));
- $('store-hours-rows').innerHTML=storeDays.map(d=>{const h=byDay.get(d.id);const closed=h?.tutup??false;return `<div class="store-hour-row"><strong>${d.name}</strong><label class="check-label"><input type="checkbox" data-day-closed="${d.id}" ${closed?'checked':''}> Libur</label><input aria-label="Jam buka ${d.name}" data-day-open="${d.id}" type="time" value="${safe(h?.jam_buka||'08:00').slice(0,5)}" ${closed?'disabled':''}><input aria-label="Jam tutup ${d.name}" data-day-close="${d.id}" type="time" value="${safe(h?.jam_tutup||'21:00').slice(0,5)}" ${closed?'disabled':''}></div>`}).join('');
+ $('store-hours-rows').innerHTML=storeDays.map(d=>{const h=byDay.get(d.id);const closed=h?.tutup??true;return `<div class="store-hour-row"><strong>${d.name}</strong><label class="check-label"><input type="checkbox" data-day-closed="${d.id}" ${closed?'checked':''}> Libur</label><input aria-label="Jam buka ${d.name}" data-day-open="${d.id}" type="time" value="${safe(h?.jam_buka||'08:00').slice(0,5)}" ${closed?'disabled':''}><input aria-label="Jam tutup ${d.name}" data-day-close="${d.id}" type="time" value="${safe(h?.jam_tutup||'21:00').slice(0,5)}" ${closed?'disabled':''}></div>`}).join('');
  $('store-hours-rows').querySelectorAll('[data-day-closed]').forEach(c=>c.addEventListener('change',()=>{const day=c.dataset.dayClosed;$(`[data-day-open="${day}"]`).disabled=c.checked;$(`[data-day-close="${day}"]`).disabled=c.checked;}));
 }
 $('add-store').addEventListener('click',()=>openStore());
