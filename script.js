@@ -837,7 +837,7 @@ async function ambilDataProdukTersimpan() {
             if(!offerMap.has(offer.product_id))offerMap.set(offer.product_id,[]);
             offerMap.get(offer.product_id).push({...offer,store});
         }
-        const productsWithOffers=products.map(p=>{
+        const productsWithOffers=products.filter(p=>offerMap.has(p.id)).map(p=>{
             const penawaran=offerMap.get(p.id)||[];
             const lowest=[...penawaran].sort((a,b)=>Number(a.harga)-Number(b.harga))[0];
             return {...p,penawaran,harga:lowest?Number(lowest.harga):Number(p.harga)||0,stok:lowest?Number(lowest.stok):Number(p.stok)||0};
