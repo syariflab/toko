@@ -584,7 +584,7 @@ async function hitungOngkirBerdasarkanJarak(dariTombol = false) {
         const alamat = document.getElementById('alamat')?.value.trim() || '';
         hasilOngkir = {
             alamat, jarakKm, jarakTeks, jarakDibulatkan, biaya: ongkir,
-            tujuanLat: titikTujuanPengiriman.lat, tujuanLng: titikTujuanPengiriman.lng
+            tujuanLat: titikTujuanPengiriman.lat, tujuanLng: titikTujuanPengiriman.lng, storeId: cartNow[0]?.store_id || 'loji-express'
         };
         const jarakEl = document.getElementById('jarak-pengiriman');
         if (jarakEl) jarakEl.textContent = `${jarakTeks} (tarif dihitung untuk ${jarakDibulatkan} km)`;
@@ -626,6 +626,8 @@ function kirimKeWhatsApp() {
         else document.getElementById('alamat')?.focus();
         return;
     }
+    const activeStoreId=keranjang[0]?.store_id||'loji-express';
+    if(hasilOngkir&&hasilOngkir.storeId&&hasilOngkir.storeId!==activeStoreId){hasilOngkir=null;hitungUlangTotal();tampilkanPopupPesanError('Ongkir perlu dihitung ulang','Toko di keranjang berubah. Hitung ulang ongkir dari lokasi toko yang benar.');return;}
     if (!hasilOngkir) {
         tampilkanPopupPesanError('Ongkir belum dihitung', 'Tekan tombol Lanjutkan Pesanan dan izinkan akses GPS agar ongkir dihitung otomatis terlebih dahulu.');
         return;
