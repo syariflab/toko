@@ -63,8 +63,8 @@ let storeCache=[];
 let storeHoursCache=[];
 function renderStoreHourRows(hours=[]){
  const byDay=new Map(hours.map(x=>[Number(x.hari),x]));
- $('store-hours-rows').innerHTML=storeDays.map(d=>{const h=byDay.get(d.id);const closed=h?.tutup??false;return \`<div class="store-hour-row"><strong>\${d.name}</strong><label class="check-label"><input type="checkbox" data-day-closed="\${d.id}" \${closed?'checked':''}> Libur</label><input aria-label="Jam buka \${d.name}" data-day-open="\${d.id}" type="time" value="\${safe(h?.jam_buka||'08:00').slice(0,5)}" \${closed?'disabled':''}><input aria-label="Jam tutup \${d.name}" data-day-close="\${d.id}" type="time" value="\${safe(h?.jam_tutup||'21:00').slice(0,5)}" \${closed?'disabled':''}></div>\`}).join('');
- $('store-hours-rows').querySelectorAll('[data-day-closed]').forEach(c=>c.addEventListener('change',()=>{const day=c.dataset.dayClosed;$(\`[data-day-open="\${day}"]\`).disabled=c.checked;$(\`[data-day-close="\${day}"]\`).disabled=c.checked;}));
+ $('store-hours-rows').innerHTML=storeDays.map(d=>{const h=byDay.get(d.id);const closed=h?.tutup??false;return `<div class="store-hour-row"><strong>${d.name}</strong><label class="check-label"><input type="checkbox" data-day-closed="${d.id}" ${closed?'checked':''}> Libur</label><input aria-label="Jam buka ${d.name}" data-day-open="${d.id}" type="time" value="${safe(h?.jam_buka||'08:00').slice(0,5)}" ${closed?'disabled':''}><input aria-label="Jam tutup ${d.name}" data-day-close="${d.id}" type="time" value="${safe(h?.jam_tutup||'21:00').slice(0,5)}" ${closed?'disabled':''}></div>`}).join('');
+ $('store-hours-rows').querySelectorAll('[data-day-closed]').forEach(c=>c.addEventListener('change',()=>{const day=c.dataset.dayClosed;$(`[data-day-open="${day}"]`).disabled=c.checked;$(`[data-day-close="${day}"]`).disabled=c.checked;}));
 }
 $('add-store').addEventListener('click',()=>openStore());
 function openStore(store=null){
@@ -75,7 +75,7 @@ function openStore(store=null){
 async function loadStores(){
  const {data,error}=await db.from('stores').select('*').order('nama_toko');if(error){notice('Gagal memuat toko: '+error.message,true);return;}
  storeCache=data||[];const {data:hours,error:hoursError}=await db.from('store_operating_hours').select('*');if(hoursError){notice('Gagal memuat jadwal toko: '+hoursError.message,true);return;}storeHoursCache=hours||[];
- $('stores-body').innerHTML=storeCache.map(s=>{const schedule=storeHoursCache.filter(h=>h.store_id===s.id);const open=s.buka_sementara?'Tutup sementara':!s.jadwal_aktif?'Jadwal nonaktif':schedule.length?\`\${schedule.filter(x=>!x.tutup).length} hari buka\`:'Jadwal belum diatur';return \`<tr><td><strong>\${safe(s.nama_toko)}</strong><br><small>\${safe(s.whatsapp||'')}</small></td><td>\${safe(s.alamat||'Lokasi belum diisi')}</td><td>\${safe(open)}</td><td><span class="pill \${s.aktif?'':'off'}">\${s.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-store="\${s.id}" title="Edit toko & jadwal"><span class="material-icons-round">edit</span></button></div></td></tr>\`}).join('')||'<tr><td colspan="5">Belum ada toko.</td></tr>';
+ $('stores-body').innerHTML=storeCache.map(s=>{const schedule=storeHoursCache.filter(h=>h.store_id===s.id);const open=s.buka_sementara?'Tutup sementara':!s.jadwal_aktif?'Jadwal nonaktif':schedule.length?`${schedule.filter(x=>!x.tutup).length} hari buka`:'Jadwal belum diatur';return `<tr><td><strong>${safe(s.nama_toko)}</strong><br><small>${safe(s.whatsapp||'')}</small></td><td>${safe(s.alamat||'Lokasi belum diisi')}</td><td>${safe(open)}</td><td><span class="pill ${s.aktif?'':'off'}">${s.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-store="${s.id}" title="Edit toko & jadwal"><span class="material-icons-round">edit</span></button></div></td></tr>`}).join('')||'<tr><td colspan="5">Belum ada toko.</td></tr>';
  await loadOffers();
 }
 $('stores-body').addEventListener('click',e=>{const b=e.target.closest('[data-edit-store]');if(b)openStore(storeCache.find(s=>s.id===b.dataset.editStore));});
@@ -86,7 +86,7 @@ $('store-form').addEventListener('submit',async e=>{
  const nama=$('store-name').value.trim();
  const existing=id?storeCache.find(s=>s.id===id):null;
  const slug=existing?.slug||(nama.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'toko')+'-'+crypto.randomUUID().slice(0,8);
- const hours=storeDays.map(d=>{const closed=$(\`[data-day-closed="\${d.id}"]\`).checked;return {hari:d.id,tutup:closed,jam_buka:closed?null:$(\`[data-day-open="\${d.id}"]\`).value,jam_tutup:closed?null:$(\`[data-day-close="\${d.id}"]\`).value};});
+ const hours=storeDays.map(d=>{const closed=$(`[data-day-closed="${d.id}"]`).checked;return {hari:d.id,tutup:closed,jam_buka:closed?null:$(`[data-day-open="${d.id}"]`).value,jam_tutup:closed?null:$(`[data-day-close="${d.id}"]`).value};});
  if(hours.some(h=>!h.tutup&&(!h.jam_buka||!h.jam_tutup||h.jam_buka===h.jam_tutup))){notice('Periksa jam buka dan tutup. Jam tidak boleh kosong atau sama.',true);return;}
  const row={nama_toko:nama,slug,alamat:$('store-address').value.trim()||null,latitude:$('store-lat').value===''?null:Number($('store-lat').value),longitude:$('store-lng').value===''?null:Number($('store-lng').value),whatsapp:$('store-whatsapp').value.trim()||null,aktif:$('store-active').checked,jadwal_aktif:$('store-hours-enabled').checked,buka_sementara:$('store-closed-now').checked,alasan_tutup:$('store-closed-reason').value.trim()||null,timezone:'Asia/Jakarta',updated_at:new Date().toISOString()};
  const saved=id?await db.from('stores').update(row).eq('id',id).select('id').single():await db.from('stores').insert(row).select('id').single();
@@ -108,9 +108,9 @@ async function loadOffers(){
  offerCache=data||[];
  const {data:products,error:productError}=await db.from('products').select('id,nama').order('nama');
  if(productError){notice('Gagal memuat katalog produk: '+productError.message,true);return;}
- $('offer-store').innerHTML=storeCache.map(s=>\`<option value="\${s.id}">\${safe(s.nama_toko)}</option>\`).join('');
- $('offer-product').innerHTML=(products||[]).map(p=>\`<option value="\${safe(p.id)}">\${safe(p.nama)}</option>\`).join('');
- $('offers-body').innerHTML=offerCache.map(o=>\`<tr><td>\${safe(o.stores?.nama_toko||'Toko')}</td><td>\${safe(o.products?.nama||'Produk')}</td><td>\${rupiah(o.harga)}</td><td>\${o.stok}</td><td><span class="pill \${o.aktif?'':'off'}">\${o.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-offer="\${o.id}" title="Edit"><span class="material-icons-round">edit</span></button><button class="icon-btn danger" data-delete-offer="\${o.id}" title="Hapus"><span class="material-icons-round">delete</span></button></div></td></tr>\`).join('')||'<tr><td colspan="6">Belum ada penawaran produk.</td></tr>';
+ $('offer-store').innerHTML=storeCache.map(s=>`<option value="${s.id}">${safe(s.nama_toko)}</option>`).join('');
+ $('offer-product').innerHTML=(products||[]).map(p=>`<option value="${safe(p.id)}">${safe(p.nama)}</option>`).join('');
+ $('offers-body').innerHTML=offerCache.map(o=>`<tr><td>${safe(o.stores?.nama_toko||'Toko')}</td><td>${safe(o.products?.nama||'Produk')}</td><td>${rupiah(o.harga)}</td><td>${o.stok}</td><td><span class="pill ${o.aktif?'':'off'}">${o.aktif?'Aktif':'Nonaktif'}</span></td><td><div class="table-actions"><button class="icon-btn" data-edit-offer="${o.id}" title="Edit"><span class="material-icons-round">edit</span></button><button class="icon-btn danger" data-delete-offer="${o.id}" title="Hapus"><span class="material-icons-round">delete</span></button></div></td></tr>`).join('')||'<tr><td colspan="6">Belum ada penawaran produk.</td></tr>';
 }
 function openOffer(offer=null){
  $('offer-form').reset();$('offer-id').value=offer?.id||'';$('offer-dialog-title').textContent=offer?'Edit penawaran':'Tambah penawaran';
