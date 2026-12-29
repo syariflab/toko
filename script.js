@@ -609,7 +609,7 @@ function rupiah(nilai) {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(nilai || 0);
 }
 
-function kirimKeWhatsApp() {
+async function kirimKeWhatsApp() {
     const keranjang = JSON.parse(localStorage.getItem('keranjang')) || [];
     const nama = document.getElementById('nama')?.value.trim() || '';
     const alamat = document.getElementById('alamat')?.value.trim() || '';
@@ -619,7 +619,24 @@ function kirimKeWhatsApp() {
     }
     const storeIds=[...new Set(keranjang.map(item=>item.store_id||'loji-express'))];
     if(storeIds.length>1){tampilkanPopupPesanError('Keranjang dari beberapa toko','Checkout multi-toko sedang dalam tahap pembangunan. Produk tetap tersimpan di keranjang, tetapi pesanan belum dapat dikirim.');return;}
-    for(const item of keranjang){if(item.store){const status=cekStatusOperasionalToko(item.store);if(!status.buka){tampilkanPopupTokoTutup(item.store,status);return;}}}
+    try{
+        const fresh=await ambilDataProdukTersimpan();
+        if(fresh.offline)throw new Error('Koneksi internet diperlukan untuk memeriksa jadwal, harga, dan stok terbaru.');
+        let changed=false;
+        for(const item of keranjang){
+            if(!item.store_product_id)continue;
+            const product=fresh.products.find(p=>String(p.id)===String(item.id));
+            const offer=product?.penawaran?.find(o=>String(o.id)===String(item.store_product_id));
+            if(!offer||!offer.aktif)throw new Error(\`Penawaran \${item.nama} sudah tidak tersedia. Hapus barang tersebut dari keranjang.\`);
+            const status=cekStatusOperasionalToko(offer.store);
+            if(!status.buka){tampilkanPopupTokoTutup(offer.store,status);return;}
+            if(Number(offer.stok)<Number(item.jumlah))throw new Error(\`Stok \${item.nama} berubah. Stok tersedia sekarang \${offer.stok}. Perbarui jumlah di keranjang.\`);
+            if(Number(offer.harga)!==Number(item.harga)){item.harga=Number(offer.harga);changed=true;}
+            item.store=offer.store;item.stok=Number(offer.stok);item.store_latitude=offer.store.latitude;item.store_longitude=offer.store.longitude;
+        }
+        if(changed){localStorage.setItem('keranjang',JSON.stringify(keranjang));renderKeranjang();tampilkanPopupPesanError('Harga berubah','Harga terbaru sudah diperbarui. Periksa kembali keranjang sebelum melanjutkan.');return;}
+        localStorage.setItem('keranjang',JSON.stringify(keranjang));
+    }catch(error){tampilkanPopupPesanError('Pesanan belum bisa dilanjutkan',error.message||'Gagal memeriksa data toko.');return;}
     if (!nama || !alamat) {
         tampilkanPopupPesanError('Data belum lengkap', 'Lengkapi nama penerima dan alamat lengkap agar pesanan bisa diproses.');
         if (!nama) document.getElementById('nama')?.focus();
